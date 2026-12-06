@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 const WIDTHS = {
   default: 'doc-form gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg',
   wide: 'doc-form gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-3xl',
+  wider: 'doc-form gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-5xl',
 } as const;
 
 /** Cabecera común de los paneles laterales. */

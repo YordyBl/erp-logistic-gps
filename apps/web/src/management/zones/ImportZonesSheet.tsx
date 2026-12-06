@@ -130,7 +130,7 @@ export function ImportZonesSheet({ open, client, zones, onOpenChange, onImported
       onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}
       title="Importar zonas"
       description="GeoJSON (.geojson, .json) o KML exportado de Google My Maps."
-      width="wide"
+      width="wider"
       onSubmit={(event) => void submit(event)}
       footer={(
         <>
@@ -181,13 +181,14 @@ export function ImportZonesSheet({ open, client, zones, onOpenChange, onImported
                 El nombre se toma de la propiedad «name» de cada polígono. Puedes cambiarlo y elegir qué hacer si ya existe una zona con ese nombre.
               </p>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Polígono del archivo</TableHead>
-                  <TableHead>Nombre de la zona</TableHead>
-                  <TableHead>Resultado</TableHead>
-                  <TableHead>Acción</TableHead>
+            <div className="overflow-hidden rounded-lg border">
+            <Table className="min-w-2xl table-fixed">
+              <TableHeader className="bg-muted">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-[26%] px-3">Polígono del archivo</TableHead>
+                  <TableHead className="w-[26%] px-3">Nombre de la zona</TableHead>
+                  <TableHead className="w-[26%] px-3">Resultado</TableHead>
+                  <TableHead className="w-[22%] px-3">Acción</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -198,10 +199,10 @@ export function ImportZonesSheet({ open, client, zones, onOpenChange, onImported
                     : row.result === 'EXISTING' ? ['replace', 'create', 'skip'] : ['create', 'skip'];
                   return (
                     <TableRow key={row.index}>
-                      <TableCell className="font-mono text-xs whitespace-normal">
+                      <TableCell className="px-3 align-top font-mono text-xs break-words whitespace-normal">
                         {row.sourceType ?? 'Sin geometría'}{row.sourceName === null ? '' : ` · «${row.sourceName}»`}
                       </TableCell>
-                      <TableCell className="min-w-36">
+                      <TableCell className="px-3 align-top whitespace-normal has-[input:disabled]:select-none">
                         <Input
                           aria-label={`Nombre de la zona del polígono ${row.index}`} placeholder="Ej.: Moderna"
                           value={choice.name} disabled={choice.decision !== 'create'} aria-invalid={problem !== null || undefined}
@@ -209,13 +210,13 @@ export function ImportZonesSheet({ open, client, zones, onOpenChange, onImported
                         />
                         {problem !== null && <p className="mt-1 text-xs text-destructive">{problem}</p>}
                       </TableCell>
-                      <TableCell className="whitespace-normal">
+                      <TableCell className="px-3 align-top whitespace-normal">
                         <div className="flex flex-col gap-1">
                           <ResultBadge row={row} />
                           <span className="text-xs text-muted-foreground">{resultNote(row)}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="min-w-40">
+                      <TableCell className="px-3 align-top">
                         <Select
                           value={choice.decision} disabled={options.length === 1}
                           onValueChange={(decision) => choose(row.index, {
@@ -236,6 +237,7 @@ export function ImportZonesSheet({ open, client, zones, onOpenChange, onImported
                 })}
               </TableBody>
             </Table>
+            </div>
             {overlapRow !== undefined && (
               <Alert>
                 <AlertTitle>Hay zonas que se solapan</AlertTitle>
