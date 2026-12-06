@@ -316,7 +316,7 @@ are not part of the §5 business list.
 | Topic | Status |
 |---|---|
 | UUIDv4 vs UUIDv7 for internal ids (§11.9) | Pending; model is version-agnostic. |
-| PostGIS adoption for stop/position geometry (§11.10) | Recommended, pending ADR update. |
+| PostGIS adoption (§11.10) | Ratified 2026-12-05 for coverage zones (ADR-002 §5); stop and position coordinates stay numeric for now. |
 | Canonical order status vocabulary | Fixed by the `delivery-orders` module; model lists a working set. |
 | Evidence formats, size limits and retention (§11.19) | Pending; 5 MB / 5 files is a proposal. |
 | Audit storage and retention (§11.12) | Pending; `AuditEvent` is the conceptual shape only. |

@@ -50,7 +50,7 @@ changing the runtime contract.
 
 | Service | Image / build | Persistence | Readiness |
 |---|---|---|---|
-| `postgres` | `postgres:16-alpine` | named `postgres-data` | `pg_isready`; server and log timezone set to America/Lima |
+| `postgres` | `postgis/postgis:16-3.5-alpine` (PostgreSQL 16 + PostGIS 3.5) | named `postgres-data` | `pg_isready`; server and log timezone set to America/Lima |
 | `minio` | `pgsty/minio:RELEASE.2026-08-04T00-00-00Z` | named `minio-data` | `curl /minio/health/live` |
 | `api` | build from `apps/api/Dockerfile` | none | `depends_on postgres: service_healthy`; `/readyz` reports database state |
 | `web` | build from `apps/web/Dockerfile` | none | local `/healthz`; `depends_on api` |
