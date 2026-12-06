@@ -54,6 +54,8 @@ tags:
     description: Fleet catalog inside one organization
   - name: coverage-zones
     description: Courier coverage zones (polygons) and their GeoJSON import
+  - name: tariffs
+    description: General tariff versions (zone × weight range) and freight quotes
   - name: health
     description: Liveness and readiness probes
   - name: tracking
@@ -2729,6 +2731,242 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/v1/tariffs:
+    get:
+      tags: [tariffs]
+      operationId: listTariffVersions
+      summary: List the versions of the general tariff (ADMIN or DISPATCHER)
+      description: |
+        Every version, highest number first. `stage` follows from the start
+        dates in Lima time: the published version that started last is
+        `CURRENT`, later ones `SCHEDULED`, earlier ones `ARCHIVED` (RN-TAR-05).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Versions of the caller organization.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TariffVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/tariffs/draft:
+    post:
+      tags: [tariffs]
+      operationId: createTariffDraft
+      summary: Start a draft (ADMIN)
+      description: |
+        The draft copies the prices of the published version with the latest
+        start date, or starts empty. Only one draft per organization.
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Draft created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TariffVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: There is already a draft (`TARIFF_INVARIANT_VIOLATION`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    delete:
+      tags: [tariffs]
+      operationId: discardTariffDraft
+      summary: Discard the draft (ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Draft deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: There is no draft (`TARIFF_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    put:
+      tags: [tariffs]
+      operationId: updateTariffDraft
+      summary: Replace the prices and surcharges of the draft (ADMIN)
+      description: |
+        Prices are céntimos (S/ × 100) with IGV included, from 0 to 1 000 000;
+        surcharge percentages are basis points (2.5 % = 250, at most 10 000).
+        `null` leaves a value empty while drafting. Only the organization's
+        zones can be priced.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [prices, surcharges]
+              properties:
+                prices:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    $ref: '#/components/schemas/TariffZonePrices'
+                surcharges:
+                  $ref: '#/components/schemas/TariffSurcharges'
+      responses:
+        '200':
+          description: Draft with its new prices and surcharges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TariffVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: There is no draft (`TARIFF_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/tariffs/draft/publish:
+    post:
+      tags: [tariffs]
+      operationId: publishTariffDraft
+      summary: Publish the draft from a start date (ADMIN)
+      description: |
+        `effectiveFrom` is a Lima calendar date, not before today nor before
+        the latest published version; on the same date the higher number wins.
+        Every active zone needs its five prices (RN-TAR-01); otherwise `409`
+        with `details.zoneIds`. Every surcharge needs a value, 0 when it is not
+        charged (RN-TAR-04); otherwise `409` with `details.surcharges`. A published version is never edited again.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [effectiveFrom]
+              properties:
+                effectiveFrom: { type: string, format: date }
+      responses:
+        '200':
+          description: Published version.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TariffVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: There is no draft (`TARIFF_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Start date too early or an active zone without prices (`TARIFF_INVARIANT_VIOLATION`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/tariffs/quote:
+    post:
+      tags: [tariffs]
+      operationId: quoteFreight
+      summary: Quote the freight of a parcel (ADMIN or DISPATCHER)
+      description: |
+        Billable weight is the real weight rounded up to the next 0.1 kg. Up
+        to 10 kg the price of its range applies; above, the 5–10 kg price
+        plus every started kg × the extra-kg price. Without `versionId` the
+        current version is used. With `codAmountCents` the cash-on-delivery
+        commission (percentage of the amount, never below the minimum) is added
+        to `totalCents`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [zoneId, weightKg]
+              properties:
+                zoneId: { type: string, format: uuid }
+                weightKg: { type: number, exclusiveMinimum: 0, maximum: 500 }
+                codAmountCents: { type: integer, minimum: 0, maximum: 10000000 }
+                versionId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Freight breakdown.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FreightQuote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No current version, or the version does not exist (`TARIFF_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: The zone has no price in that version (`TARIFF_INVARIANT_VIOLATION`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 components:
   securitySchemes:
     bearerAuth:
@@ -4496,3 +4734,66 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ZoneGeometry'
             - type: 'null'
+    TariffZonePrices:
+      type: object
+      additionalProperties: false
+      required: [zoneId, upTo1KgCents, upTo3KgCents, upTo5KgCents, upTo10KgCents, extraKgCents]
+      description: Prices of one zone in céntimos, IGV included; ranges are fixed for every courier.
+      properties:
+        zoneId: { type: string, format: uuid }
+        upTo1KgCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        upTo3KgCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        upTo5KgCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        upTo10KgCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        extraKgCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+    TariffSurcharges:
+      type: object
+      additionalProperties: false
+      required: [codPercentBp, codMinimumCents, retryPercentBp, returnPercentBp, outOfWindowCents, fragileCents, sameDayCents]
+      description: |
+        Fixed surcharges (RN-TAR-04). `*Bp` are basis points (2.5 % = 250): the
+        cash-on-delivery commission is a percentage of the collected amount,
+        retry and return a percentage of the base freight. `*Cents` are céntimos
+        per order. Retry, return, out-of-window, fragile and same-day are applied
+        to orders by later deliveries.
+      properties:
+        codPercentBp: { type: [integer, 'null'], minimum: 0, maximum: 10000 }
+        codMinimumCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        retryPercentBp: { type: [integer, 'null'], minimum: 0, maximum: 10000 }
+        returnPercentBp: { type: [integer, 'null'], minimum: 0, maximum: 10000 }
+        outOfWindowCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        fragileCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+        sameDayCents: { type: [integer, 'null'], minimum: 0, maximum: 1000000 }
+    TariffVersion:
+      type: object
+      required: [id, number, stage, effectiveFrom, prices, surcharges, createdAt, updatedAt, publishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, minimum: 1 }
+        stage:
+          type: string
+          enum: [DRAFT, SCHEDULED, CURRENT, ARCHIVED]
+        effectiveFrom: { type: [string, 'null'], format: date }
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/TariffZonePrices'
+        surcharges:
+          $ref: '#/components/schemas/TariffSurcharges'
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        publishedAt: { type: [string, 'null'], format: date-time }
+    FreightQuote:
+      type: object
+      required: [versionId, versionNumber, zoneId, billableWeightKg, bracketUpToKg, baseCents, extraKg, extraCents, codCents, totalCents]
+      properties:
+        versionId: { type: string, format: uuid }
+        versionNumber: { type: integer }
+        zoneId: { type: string, format: uuid }
+        billableWeightKg: { type: number }
+        bracketUpToKg: { type: integer, enum: [1, 3, 5, 10] }
+        baseCents: { type: integer }
+        extraKg: { type: integer }
+        extraCents: { type: integer }
+        codCents: { type: integer, description: Cash-on-delivery commission, already in totalCents. }
+        totalCents: { type: integer }

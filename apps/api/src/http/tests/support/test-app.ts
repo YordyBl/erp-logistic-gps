@@ -25,6 +25,7 @@ import {
   buildVehiclesModule,
 } from '../../../modules/vehicles/composition/composition-root.js';
 import { buildCoverageZonesModule } from '../../../modules/coverage-zones/composition/composition-root.js';
+import { buildTariffsModule, tariffZonesFrom } from '../../../modules/tariffs/composition/composition-root.js';
 import {
   FixedClock,
   SequentialIdGenerator,
@@ -196,13 +197,15 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
     })()
     : undefined;
 
+  const coverageZones = buildCoverageZonesModule();
   const app = buildApp({
     deliveryOrders: module,
     ...(deliveryRoutes === undefined ? {} : { deliveryRoutes }),
     ...(options.deliveryExecution === undefined ? {} : { deliveryExecution: options.deliveryExecution }),
     ...(options.routeTrack === undefined ? {} : { routeTrack: options.routeTrack }),
     ...(options.vehicleRouteStats === undefined ? {} : { vehicleRouteStats: options.vehicleRouteStats }),
-    coverageZones: buildCoverageZonesModule(),
+    coverageZones,
+    tariffs: buildTariffsModule({ zones: tariffZonesFrom(coverageZones.repository), clock: new FixedClock(CREATED_AT) }),
     auth: {
       login: identity.login,
       refreshSession: identity.refreshSession,
