@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 
 import { DatePicker } from './DatePicker.js';
-import { Field, FieldError, FieldLabel } from './ui/field.js';
+import { Field, FieldDescription, FieldError, FieldLabel } from './ui/field.js';
 import { Input } from './ui/input.js';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from './ui/select.js';
 
@@ -58,9 +58,10 @@ export function SelectField<Value extends string>({ id, label, placeholder, valu
   );
 }
 
-export function DateField({ id, label, placeholder, value, onChange, disabled, error }: {
+export function DateField({ id, label, description, placeholder, value, onChange, disabled, error }: {
   readonly id: string;
   readonly label: string;
+  readonly description?: string;
   readonly placeholder: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
@@ -72,7 +73,8 @@ export function DateField({ id, label, placeholder, value, onChange, disabled, e
     <Field data-invalid={invalid || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <DatePicker id={id} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled} invalid={invalid} />
-      {invalid && <FieldError>{error}</FieldError>}
+      {/* El error toma el lugar de la descripción mientras exista. */}
+      {invalid ? <FieldError>{error}</FieldError> : description !== undefined && <FieldDescription>{description}</FieldDescription>}
     </Field>
   );
 }

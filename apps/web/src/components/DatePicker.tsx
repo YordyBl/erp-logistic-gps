@@ -8,7 +8,10 @@ import { Button } from './ui/button.js';
 import { Calendar } from './ui/calendar.js';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover.js';
 
-/** Selector de día: recibe y entrega `YYYY-MM-DD`, o cadena vacía si no hay fecha. */
+/**
+ * Selector de día: recibe y entrega `YYYY-MM-DD`, o cadena vacía si no hay fecha. Abierto lleva el borde
+ * y el anillo de foco de un input, que el botón solo muestra al llegar con el teclado.
+ */
 export function DatePicker({ id, value, onChange, placeholder, disabled, invalid }: {
   readonly id: string;
   readonly value: string;
@@ -25,7 +28,7 @@ export function DatePicker({ id, value, onChange, placeholder, disabled, invalid
       <PopoverTrigger asChild>
         <Button id={id} type="button" variant="outline" disabled={disabled} aria-invalid={invalid}
           data-empty={selected === undefined || undefined}
-          className="w-full justify-start font-normal data-[empty=true]:text-muted-foreground">
+          className="w-full justify-start font-normal data-[empty=true]:text-muted-foreground not-aria-invalid:data-[state=open]:border-ring not-aria-invalid:data-[state=open]:ring-3 not-aria-invalid:data-[state=open]:ring-ring/50">
           <CalendarIcon data-icon="inline-start" aria-hidden="true" />
           {selected === undefined ? placeholder : format(selected, 'PPP', { locale: es })}
         </Button>

@@ -190,62 +190,11 @@
   }
 }
 
-/*
- * Estilo de documento de los paneles de registro: campos de una línea y una trama
- * rayada que marca lo pendiente. Al enfocar un campo aparece su placeholder con el ejemplo.
- * Los controles siguen siendo los de shadcn; esta capa solo cambia su aspecto dentro del panel.
- */
-.doc-form {
-  --doc-hatch: repeating-linear-gradient(-60deg, oklch(0.87 0 0), oklch(0.87 0 0) 1px, transparent 1px, transparent 5px);
-}
-
-.doc-form :is([data-slot="field-label"], [data-slot="field-legend"]) {
-  color: var(--muted-foreground);
-  font-size: 0.6875rem;
-  font-weight: 400;
-}
-
+/* Paneles de registro: las descripciones de campo van en letra chica. */
 .doc-form [data-slot="field-description"] {
   font-size: 0.6875rem;
 }
 
-.doc-form :is([data-slot="textarea"], [data-slot="popover-trigger"]) {
-  height: 1.75rem;
-  padding-inline: 0;
-  border-width: 0 0 1px;
-  border-color: transparent;
-  border-radius: 0;
-  background-color: transparent;
-  box-shadow: none;
-  font-size: 0.75rem;
-}
-
-.doc-form [data-slot="textarea"] {
-  height: auto;
-  min-height: 3.5rem;
-}
-
-.doc-form :is([data-slot="textarea"], [data-slot="popover-trigger"]):is(:hover, :focus, :focus-visible, [data-state="open"]) {
-  background-color: transparent;
-  border-color: var(--primary);
-  box-shadow: 0 1px 0 0 var(--primary);
-}
-
-.doc-form :is([data-slot="textarea"], [data-slot="popover-trigger"])[aria-invalid="true"] {
-  border-color: var(--destructive);
-  box-shadow: 0 1px 0 0 var(--destructive);
-}
-
-.doc-form [data-slot="textarea"]:placeholder-shown:not(:focus),
-.doc-form [data-slot="popover-trigger"][data-empty="true"]:not(:focus, :focus-visible, [data-state="open"]) {
-  background-image: var(--doc-hatch);
-  color: transparent;
-}
-
-.doc-form [data-slot="textarea"]:placeholder-shown:not(:focus)::placeholder,
-.doc-form [data-slot="popover-trigger"][data-empty="true"]:not(:focus, :focus-visible, [data-state="open"]) :not(svg) {
-  color: transparent;
-}
 /* Driver hover card on the control tower map, in the app theme instead of maplibre's white. */
 .control-tower-popup .maplibregl-popup-content {
   background: var(--popover);
