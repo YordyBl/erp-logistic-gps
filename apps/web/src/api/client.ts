@@ -304,6 +304,61 @@ export interface ZoneImportRow {
 /** Por qué un polígono del archivo no se importó: no servía o el administrador lo dejó fuera. */
 export type ZoneImportOmission = ZoneGeometryRejection | 'LEFT_OUT';
 
+/** Precios de una zona en céntimos, IGV incluido; null = vacío mientras es borrador. Rangos fijos (RN-TAR-01). */
+export interface TariffZonePrices {
+  readonly zoneId: string;
+  readonly upTo1KgCents: number | null;
+  readonly upTo3KgCents: number | null;
+  readonly upTo5KgCents: number | null;
+  readonly upTo10KgCents: number | null;
+  readonly extraKgCents: number | null;
+}
+
+/**
+ * Recargos y cobros adicionales (RN-TAR-04). Los porcentajes van en puntos básicos (2.5 % = 250) y
+ * los montos en céntimos; null = vacío mientras es borrador.
+ */
+export interface TariffSurcharges {
+  readonly codPercentBp: number | null;
+  readonly codMinimumCents: number | null;
+  readonly retryPercentBp: number | null;
+  readonly returnPercentBp: number | null;
+  readonly outOfWindowCents: number | null;
+  readonly fragileCents: number | null;
+  readonly sameDayCents: number | null;
+}
+
+/** Programada, vigente y archivada se deducen de la fecha de inicio (RN-TAR-05). */
+export type TariffVersionStage = 'DRAFT' | 'SCHEDULED' | 'CURRENT' | 'ARCHIVED';
+
+export interface TariffVersion {
+  readonly id: string;
+  readonly number: number;
+  readonly stage: TariffVersionStage;
+  /** `YYYY-MM-DD` en Lima; null mientras es borrador. */
+  readonly effectiveFrom: string | null;
+  readonly prices: readonly TariffZonePrices[];
+  readonly surcharges: TariffSurcharges;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly publishedAt: string | null;
+}
+
+/** Desglose del flete de un paquete (RN-TAR-03): base, kg adicionales y comisión de contraentrega. */
+export interface FreightQuote {
+  readonly versionId: string;
+  readonly versionNumber: number;
+  readonly zoneId: string;
+  readonly billableWeightKg: number;
+  readonly bracketUpToKg: 1 | 3 | 5 | 10;
+  readonly baseCents: number;
+  readonly extraKg: number;
+  readonly extraCents: number;
+  /** Comisión de contraentrega, ya sumada en `totalCents`. */
+  readonly codCents: number;
+  readonly totalCents: number;
+}
+
 /** Una importación confirmada: lo que pasó con cada elemento del archivo. */
 export interface ZoneImportRecord {
   readonly id: string;
@@ -962,6 +1017,38 @@ export class ApiClient {
   /** La última importación de la empresa, o null si nunca importó un archivo. */
   async latestCoverageZoneImport(): Promise<ZoneImportRecord | null> {
     return this.requestData<ZoneImportRecord | null>('/coverage-zones/imports/latest');
+  }
+
+  async listTariffVersions(): Promise<readonly TariffVersion[]> {
+    return this.requestData('/tariffs');
+  }
+
+  /** Empieza a editar: un borrador con los precios de la última versión publicada. */
+  async createTariffDraft(): Promise<TariffVersion> {
+    return this.requestData('/tariffs/draft', { method: 'POST' });
+  }
+
+  async updateTariffDraft(prices: readonly TariffZonePrices[], surcharges: TariffSurcharges): Promise<TariffVersion> {
+    return this.requestData('/tariffs/draft', { method: 'PUT', body: JSON.stringify({ prices, surcharges }) });
+  }
+
+  async publishTariffDraft(effectiveFrom: string): Promise<TariffVersion> {
+    return this.requestData('/tariffs/draft/publish', { method: 'POST', body: JSON.stringify({ effectiveFrom }) });
+  }
+
+  async discardTariffDraft(): Promise<void> {
+    await this.requestData<void>('/tariffs/draft', { method: 'DELETE' });
+  }
+
+  /** Sin `versionId` cotiza con la versión vigente. */
+  async quoteFreight(input: {
+    readonly zoneId: string;
+    readonly weightKg: number;
+    readonly versionId?: string;
+    /** Monto a cobrar en la puerta; con él se suma la comisión de contraentrega. */
+    readonly codAmountCents?: number;
+  }): Promise<FreightQuote> {
+    return this.requestData('/tariffs/quote', { method: 'POST', body: JSON.stringify(input) });
   }
 
   private async requestData<T>(
