@@ -18,6 +18,7 @@ import { DriverManagementPage } from './management/DriverManagementPage.js';
 import { OrdersPage } from './management/OrdersPage.js';
 import { ReportsPage } from './management/ReportsPage.js';
 import { UserManagementPage } from './management/UserManagementPage.js';
+import { ZonesPage } from './management/zones/ZonesPage.js';
 import { VehicleManagementPage } from './management/VehicleManagementPage.js';
 import { PlatformApp } from './platform/PlatformApp.js';
 import { PLATFORM_BASE, PLATFORM_SEGMENT } from './platform/paths.js';
@@ -113,7 +114,7 @@ function Workspace({ session, onSignOut }: { readonly session: AuthSession; read
   }
 
   return (
-    <AppShell session={session} activeView={activeView} pageId={activeView}
+    <AppShell session={session} activeView={activeView} pageId={activeView} header={activeView !== 'zones'}
       headerActions={(
         <div className="flex items-center gap-2">
           <GlobalSearch client={api} onOpen={(target) => void navigate(searchTargetPath(target))} />
@@ -170,6 +171,9 @@ function OperatorRoutes({ session }: { readonly session: AuthSession }) {
       <Route path={viewSegment('evidence')} element={<EvidenceWorkspace client={api} />} />
       {canOpenView('reports', session.user.role) && (
         <Route path={viewSegment('reports')} element={<ReportsPage client={api} />} />
+      )}
+      {canOpenView('zones', session.user.role) && (
+        <Route path={viewSegment('zones')} element={<ZonesPage client={api} canEdit={session.user.role === 'ADMIN'} />} />
       )}
       {canOpenView('users', session.user.role) && (
         <Route path={viewSegment('users')} element={<UserManagementPage client={api} currentUserId={session.user.id} />} />

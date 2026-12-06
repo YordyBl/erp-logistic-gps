@@ -1,12 +1,13 @@
 import {
-  Building2, Camera, ChartColumn, IdCard, LayoutDashboard, Package, RadioTower, Route, Truck, Users, type LucideIcon,
+  Building2, Camera, ChartColumn, IdCard, LayoutDashboard, Map as MapIcon, Package, RadioTower, Route, Truck, Users,
+  type LucideIcon,
 } from 'lucide-react';
 
 import type { UserRole } from '../api/client.js';
 
 export type OperatorView =
   | 'dashboard' | 'evidence' | 'customers' | 'orders' | 'orders-manage' | 'drivers' | 'vehicles' | 'routes'
-  | 'control-tower' | 'reports' | 'users';
+  | 'control-tower' | 'reports' | 'users' | 'zones';
 
 /** Views reachable from the sidebar; `orders-manage` is opened from inside Pedidos. */
 export type NavView = Exclude<OperatorView, 'orders-manage'>;
@@ -46,6 +47,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { view: 'evidence', label: 'Evidencias', icon: Camera, group: 'orders', roles: OPERATORS },
   { view: 'drivers', label: 'Conductores', icon: IdCard, group: 'fleet', roles: OPERATORS },
   { view: 'vehicles', label: 'Vehículos', icon: Truck, group: 'fleet', roles: OPERATORS },
+  { view: 'zones', label: 'Zonas', icon: MapIcon, group: 'administration', roles: OPERATORS },
   { view: 'users', label: 'Usuarios', icon: Users, group: 'administration', roles: ['ADMIN'] },
 ];
 
@@ -76,6 +78,7 @@ const VIEW_SEGMENTS: Record<OperatorView, string> = {
   evidence: 'evidencias',
   reports: 'reportes',
   users: 'usuarios',
+  zones: 'zonas',
 };
 
 /** Relative route path of a view, for `<Route path>`. */

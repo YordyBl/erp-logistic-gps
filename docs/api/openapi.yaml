@@ -52,6 +52,8 @@ tags:
     description: Driver catalog inside one organization
   - name: vehicles
     description: Fleet catalog inside one organization
+  - name: coverage-zones
+    description: Courier coverage zones (polygons) and their GeoJSON import
   - name: health
     description: Liveness and readiness probes
   - name: tracking
@@ -2407,6 +2409,326 @@ paths:
           $ref: '#/components/responses/CatalogNotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/v1/coverage-zones:
+    get:
+      tags: [coverage-zones]
+      operationId: listCoverageZones
+      summary: List the coverage zones (ADMIN or DISPATCHER)
+      description: |
+        Every zone of the caller organization, ordered by priority (1 first)
+        and name, with its published shape (`geometry`, what orders are matched
+        against) and its unpublished edit (`pendingGeometry`).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Zones of the caller organization.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CoverageZone'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [coverage-zones]
+      operationId: createCoverageZone
+      summary: Create a drawn zone (ADMIN)
+      description: |
+        The zone is born `DRAFT` and is not matched to orders until published
+        (RN-ZON-07). Without `priority` or `color` it takes the next free
+        priority and the next palette colour. Overlaps are allowed and returned
+        in `overlaps` as a warning (RN-ZON-06). A shape PostGIS finds invalid
+        answers `400` with `details.reason: SELF_INTERSECTION`; a repeated name
+        (case-insensitive) answers `409`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, geometry]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+                priority: { type: integer, minimum: 1, maximum: 999 }
+                geometry:
+                  $ref: '#/components/schemas/ZoneGeometryInput'
+      responses:
+        '201':
+          description: Zone created as a draft.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCoverageZoneResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/CatalogConflict'
+  /api/v1/coverage-zones/{zoneId}:
+    patch:
+      tags: [coverage-zones]
+      operationId: updateCoverageZone
+      summary: Edit a zone (ADMIN)
+      description: |
+        Name, colour and priority apply at once. A new `geometry` is stored as
+        `pendingGeometry` and only replaces the published shape when the zone
+        is published (RN-ZON-07, RN-ZON-08). At least one field is required.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CoverageZoneId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                color: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+                priority: { type: integer, minimum: 1, maximum: 999 }
+                geometry:
+                  $ref: '#/components/schemas/ZoneGeometryInput'
+      responses:
+        '200':
+          description: Zone updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCoverageZoneResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CatalogNotFound'
+        '409':
+          $ref: '#/components/responses/CatalogConflict'
+  /api/v1/coverage-zones/{zoneId}/{action}:
+    post:
+      tags: [coverage-zones]
+      operationId: changeCoverageZoneStatus
+      summary: Publish, pause or resume a zone (ADMIN)
+      description: |
+        `publish` applies the pending shape (a draft becomes `ACTIVE`; a
+        paused zone stays paused); it is `409` when nothing is pending.
+        `pause` works only on `ACTIVE` zones and `resume` only on `PAUSED`
+        ones (RN-ZON-07). An unknown action is `400`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CoverageZoneId'
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [publish, pause, resume]
+      responses:
+        '200':
+          description: Zone after the change.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CoverageZone'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CatalogNotFound'
+        '409':
+          $ref: '#/components/responses/CatalogConflict'
+  /api/v1/coverage-zones/import/preview:
+    post:
+      tags: [coverage-zones]
+      operationId: previewCoverageZoneImport
+      summary: Review a GeoJSON file before importing it (ADMIN)
+      description: |
+        Reads a GeoJSON `FeatureCollection` or `Feature` (RN-ZON-02, up to 5 MB
+        and 200 polygons) and reports, per feature, what an import would do.
+        Nothing is saved (RN-ZON-03). The body must be sent as
+        `application/geo+json`; any other type is `415`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/geo+json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: One row per feature of the file.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [rows]
+                    properties:
+                      rows:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ZoneImportRow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/coverage-zones/import:
+    post:
+      tags: [coverage-zones]
+      operationId: importCoverageZones
+      summary: Import a reviewed GeoJSON file (ADMIN)
+      description: |
+        Creates the zones of the file as drafts, all or none (RN-ZON-04). Send
+        the file as reviewed: left-out features removed, names edited in
+        `properties.name`, and `properties.replaceExisting: true` on features
+        that replace the shape of an existing zone with that name (the new
+        shape waits as pending). A feature that is not a valid polygon is
+        `400`; a name repeated in the file or an existing name without
+        `replaceExisting` is `409` with `details.names`.
+
+        The FeatureCollection also carries a `source` member (GeoJSON foreign
+        member) with the picked file and the features left out; it is kept as
+        the import record shown by `GET /api/v1/coverage-zones/imports/latest`.
+        A missing or invalid `source` is `400` with `details.field: source`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/geo+json:
+            schema:
+              type: object
+              required: [type, features, source]
+              properties:
+                type:
+                  type: string
+                  enum: [FeatureCollection]
+                features:
+                  type: array
+                  items:
+                    type: object
+                source:
+                  type: object
+                  additionalProperties: false
+                  required: [fileName, format, omitted]
+                  properties:
+                    fileName:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                    format:
+                      type: string
+                      enum: [GEOJSON, KML]
+                      description: KML is converted to GeoJSON in the browser before it is sent.
+                    omitted:
+                      type: array
+                      maxItems: 1000
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: [name, sourceType, reason]
+                        properties:
+                          name:
+                            type: string
+                            minLength: 1
+                            maxLength: 60
+                          sourceType:
+                            type: string
+                            nullable: true
+                          reason:
+                            $ref: '#/components/schemas/ZoneImportOmission'
+      responses:
+        '201':
+          description: Zones created and replaced.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [created, replaced, import]
+                    properties:
+                      created:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CoverageZone'
+                      replaced:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CoverageZone'
+                      import:
+                        $ref: '#/components/schemas/ZoneImport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/CatalogConflict'
+  /api/v1/coverage-zones/imports/latest:
+    get:
+      tags: [coverage-zones]
+      operationId: getLatestCoverageZoneImport
+      summary: Last confirmed import of the organization (ADMIN, DISPATCHER)
+      description: |
+        What the last import did with each feature of its file: created,
+        replaced or omitted with the reason. `data` is null when the
+        organization never imported a file.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The last import, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/ZoneImport'
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
   securitySchemes:
     bearerAuth:
@@ -2418,6 +2740,14 @@ components:
         `jti`, `iat`, `nbf`, `exp`, `iss` and `aud`. The refresh token is an
         opaque rotating secret in an HttpOnly cookie, never a JWT.
   parameters:
+    CoverageZoneId:
+      name: zoneId
+      in: path
+      required: true
+      description: Internal coverage zone UUID.
+      schema:
+        type: string
+        format: uuid
     RequestId:
       name: x-request-id
       in: header
@@ -4021,3 +4351,148 @@ components:
             database:
               type: string
               enum: [up, down]
+    ZoneGeometryInput:
+      type: object
+      description: |
+        GeoJSON `Polygon` or `MultiPolygon` in WGS84. Rings must be closed and
+        keep at least three distinct vertices; a third coordinate is dropped.
+      required: [type, coordinates]
+      properties:
+        type:
+          type: string
+          enum: [Polygon, MultiPolygon]
+        coordinates:
+          type: array
+    ZoneGeometry:
+      type: object
+      description: Stored zone shape, always a GeoJSON `MultiPolygon` in WGS84.
+      required: [type, coordinates]
+      properties:
+        type:
+          type: string
+          enum: [MultiPolygon]
+        coordinates:
+          type: array
+    CoverageZone:
+      type: object
+      required: [id, name, color, priority, status, geometry, pendingGeometry, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string, example: '#0c7a4b' }
+        priority:
+          type: integer
+          description: Lower number wins where zones overlap (RN-ZON-06).
+        status:
+          type: string
+          enum: [DRAFT, ACTIVE, PAUSED]
+        geometry:
+          description: Published shape; null only while `DRAFT`.
+          oneOf:
+            - $ref: '#/components/schemas/ZoneGeometry'
+            - type: 'null'
+        pendingGeometry:
+          description: Edited shape waiting to be published; always present while `DRAFT`.
+          oneOf:
+            - $ref: '#/components/schemas/ZoneGeometry'
+            - type: 'null'
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ZoneOverlap:
+      type: object
+      required: [zoneId, name, areaKm2]
+      properties:
+        zoneId:
+          type: [string, 'null']
+          format: uuid
+          description: Null when the overlap is with another shape of the same file.
+        name: { type: string }
+        areaKm2: { type: number }
+    SavedCoverageZoneResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [zone, overlaps]
+          properties:
+            zone:
+              $ref: '#/components/schemas/CoverageZone'
+            overlaps:
+              type: array
+              items:
+                $ref: '#/components/schemas/ZoneOverlap'
+    ZoneImportOmission:
+      type: string
+      enum: [NOT_A_POLYGON, INVALID_COORDINATES, COORDINATES_OUT_OF_RANGE, RING_NOT_CLOSED, TOO_FEW_VERTICES, TOO_MANY_VERTICES, SELF_INTERSECTION, LEFT_OUT]
+      description: Why a feature was not imported; `LEFT_OUT` means the admin chose not to import it.
+    ZoneImport:
+      type: object
+      required: [id, fileName, format, importedAt, polygonsRead, created, replaced, omitted, lines]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        format:
+          type: string
+          enum: [GEOJSON, KML]
+        importedAt:
+          type: string
+          format: date-time
+        polygonsRead:
+          type: integer
+          description: Polygon and MultiPolygon features of the file.
+        created:
+          type: integer
+        replaced:
+          type: integer
+        omitted:
+          type: integer
+        lines:
+          type: array
+          items:
+            type: object
+            required: [name, sourceType, outcome, reason]
+            properties:
+              name:
+                type: string
+              sourceType:
+                type: string
+                nullable: true
+              outcome:
+                type: string
+                enum: [CREATED, REPLACED, OMITTED]
+              reason:
+                allOf:
+                  - $ref: '#/components/schemas/ZoneImportOmission'
+                nullable: true
+    ZoneImportRow:
+      type: object
+      required: [index, sourceType, sourceName, name, result, reason, existingZoneId, areaKm2, overlaps, geometry]
+      properties:
+        index:
+          type: integer
+          description: 1-based position of the feature in the file.
+        sourceType: { type: [string, 'null'] }
+        sourceName: { type: [string, 'null'] }
+        name:
+          type: string
+          description: '`properties.name`, or «Zona N» when absent.'
+        result:
+          type: string
+          enum: [NEW, EXISTING, DUPLICATE, SKIPPED]
+        reason:
+          type: [string, 'null']
+          enum: [NOT_A_POLYGON, INVALID_COORDINATES, COORDINATES_OUT_OF_RANGE, RING_NOT_CLOSED, TOO_FEW_VERTICES, TOO_MANY_VERTICES, SELF_INTERSECTION, null]
+        existingZoneId: { type: [string, 'null'], format: uuid }
+        areaKm2: { type: [number, 'null'] }
+        overlaps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZoneOverlap'
+        geometry:
+          oneOf:
+            - $ref: '#/components/schemas/ZoneGeometry'
+            - type: 'null'

@@ -38,6 +38,11 @@ import {
   VehicleValidationError,
 } from '../../modules/vehicles/domain/errors/VehicleError.js';
 import {
+  CoverageZoneInvariantError,
+  CoverageZoneNotFoundError,
+  CoverageZoneValidationError,
+} from '../../modules/coverage-zones/domain/errors.js';
+import {
   DeliveryRouteConflictError, DeliveryRouteNotFoundError, DeliveryRouteValidationError,
 } from '../../modules/delivery-routes/domain/errors/DeliveryRouteError.js';
 import {
@@ -186,7 +191,8 @@ function mapError(error: unknown): MappedError {
   if (
     error instanceof CustomerValidationError ||
     error instanceof DriverValidationError ||
-    error instanceof VehicleValidationError
+    error instanceof VehicleValidationError ||
+    error instanceof CoverageZoneValidationError
   ) {
     return {
       statusCode: 400,
@@ -201,7 +207,8 @@ function mapError(error: unknown): MappedError {
   if (
     error instanceof CustomerNotFoundError ||
     error instanceof DriverNotFoundError ||
-    error instanceof VehicleNotFoundError
+    error instanceof VehicleNotFoundError ||
+    error instanceof CoverageZoneNotFoundError
   ) {
     // Catalog reads are tenant-scoped, so another organization's row already
     // arrives here as not-found; no extra enumeration branch is needed.
@@ -218,7 +225,8 @@ function mapError(error: unknown): MappedError {
   if (
     error instanceof CustomerInvariantError ||
     error instanceof DriverInvariantError ||
-    error instanceof VehicleInvariantError
+    error instanceof VehicleInvariantError ||
+    error instanceof CoverageZoneInvariantError
   ) {
     return {
       statusCode: 409,

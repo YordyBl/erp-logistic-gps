@@ -24,6 +24,7 @@ import {
 import {
   buildVehiclesModule,
 } from '../../../modules/vehicles/composition/composition-root.js';
+import { buildCoverageZonesModule } from '../../../modules/coverage-zones/composition/composition-root.js';
 import {
   FixedClock,
   SequentialIdGenerator,
@@ -201,6 +202,7 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
     ...(options.deliveryExecution === undefined ? {} : { deliveryExecution: options.deliveryExecution }),
     ...(options.routeTrack === undefined ? {} : { routeTrack: options.routeTrack }),
     ...(options.vehicleRouteStats === undefined ? {} : { vehicleRouteStats: options.vehicleRouteStats }),
+    coverageZones: buildCoverageZonesModule(),
     auth: {
       login: identity.login,
       refreshSession: identity.refreshSession,

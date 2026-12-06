@@ -74,7 +74,7 @@
 
 @theme inline {
   --font-sans: "Inter Variable", sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -184,8 +184,6 @@
   label[for],
   input[type="file"]:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
-  [role="menuitem"]:not([data-disabled]),
-  [role="option"]:not([data-disabled]),
   [role="checkbox"]:not(:disabled),
   [role="combobox"]:not(:disabled) {
     cursor: pointer;
@@ -193,13 +191,12 @@
 }
 
 /*
- * Estilo de documento de los paneles de registro: fuente mono, campos de una línea y una trama
+ * Estilo de documento de los paneles de registro: campos de una línea y una trama
  * rayada que marca lo pendiente. Al enfocar un campo aparece su placeholder con el ejemplo.
  * Los controles siguen siendo los de shadcn; esta capa solo cambia su aspecto dentro del panel.
  */
 .doc-form {
   --doc-hatch: repeating-linear-gradient(-60deg, oklch(0.87 0 0), oklch(0.87 0 0) 1px, transparent 1px, transparent 5px);
-  font-family: var(--font-mono);
 }
 
 .doc-form :is([data-slot="field-label"], [data-slot="field-legend"]) {
@@ -212,7 +209,7 @@
   font-size: 0.6875rem;
 }
 
-.doc-form :is([data-slot="input"]:not([type="file"]), [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="popover-trigger"]) {
+.doc-form :is([data-slot="textarea"], [data-slot="popover-trigger"]) {
   height: 1.75rem;
   padding-inline: 0;
   border-width: 0 0 1px;
@@ -228,26 +225,24 @@
   min-height: 3.5rem;
 }
 
-.doc-form :is([data-slot="input"]:not([type="file"]), [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="popover-trigger"]):is(:hover, :focus, :focus-visible, [data-state="open"]) {
+.doc-form :is([data-slot="textarea"], [data-slot="popover-trigger"]):is(:hover, :focus, :focus-visible, [data-state="open"]) {
   background-color: transparent;
   border-color: var(--primary);
   box-shadow: 0 1px 0 0 var(--primary);
 }
 
-.doc-form :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="popover-trigger"])[aria-invalid="true"] {
+.doc-form :is([data-slot="textarea"], [data-slot="popover-trigger"])[aria-invalid="true"] {
   border-color: var(--destructive);
   box-shadow: 0 1px 0 0 var(--destructive);
 }
 
-.doc-form :is([data-slot="input"]:not([type="file"]), [data-slot="textarea"]):placeholder-shown:not(:focus),
-.doc-form [data-slot="select-trigger"][data-placeholder]:not(:focus, :focus-visible, [data-state="open"]),
+.doc-form [data-slot="textarea"]:placeholder-shown:not(:focus),
 .doc-form [data-slot="popover-trigger"][data-empty="true"]:not(:focus, :focus-visible, [data-state="open"]) {
   background-image: var(--doc-hatch);
   color: transparent;
 }
 
-.doc-form :is([data-slot="input"], [data-slot="textarea"]):placeholder-shown:not(:focus)::placeholder,
-.doc-form [data-slot="select-trigger"][data-placeholder]:not(:focus, :focus-visible, [data-state="open"]) [data-slot="select-value"],
+.doc-form [data-slot="textarea"]:placeholder-shown:not(:focus)::placeholder,
 .doc-form [data-slot="popover-trigger"][data-empty="true"]:not(:focus, :focus-visible, [data-state="open"]) :not(svg) {
   color: transparent;
 }
@@ -265,3 +260,12 @@
 .control-tower-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--border); }
 .control-tower-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--border); }
 .control-tower-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--border); }
+
+/*
+ * Puntero en las opciones de select y los ítems de menú. Va fuera de las capas porque esos
+ * componentes de shadcn traen `cursor-default`, una utilidad que le gana a `@layer base`.
+ */
+[role="option"]:not([data-disabled]),
+:is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):not([data-disabled]) {
+  cursor: pointer;
+}

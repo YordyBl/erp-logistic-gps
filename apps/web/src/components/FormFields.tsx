@@ -47,7 +47,7 @@ export function SelectField<Value extends string>({ id, label, placeholder, valu
         <SelectTrigger id={id} className="w-full" aria-invalid={invalid || undefined}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent position="popper">
           <SelectGroup>
             {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
           </SelectGroup>

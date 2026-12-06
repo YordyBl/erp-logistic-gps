@@ -78,7 +78,7 @@ Fuera de `components/ui` se compone con libertad, sin restilizar los controles.
 - **Tablas:** `DataTable` en los listados, con acciones en un menú de tres puntos y detalle al pulsar la fila. En móvil se desplazan dentro de su contenedor, no la página.
 - **Indicadores:** solo el Resumen y Reportes llevan tarjetas de cifras (`KpiCard`). Las demás pantallas resumen sus cifras en la línea bajo el título, para no repetir el mismo bloque. En Reportes cada tasa muestra su base («86 de 95 primeros intentos») y la variación dice si mejora o empeora, no solo si sube.
 - **Estados:** un solo nombre por estado de pedido, en `delivery/orderStatus.ts`.
-- **Paneles:** en los formularios, la clase `.doc-form` de `styles.css` aplica fuente Geist Mono, campos de una línea y una trama rayada en lo pendiente; al enfocar aparece el placeholder. Los controles siguen siendo los de shadcn.
+- **Paneles:** en los formularios, la clase `.doc-form` de `styles.css` aplica campos de una línea y una trama rayada en lo pendiente; al enfocar aparece el placeholder. Los controles siguen siendo los de shadcn.
 - **Imágenes:** los fondos son vectores propios. No se copian imágenes de plantillas de terceros.
 - **Cursor:** todo lo accionable lleva `cursor: pointer`, por pedido del usuario.
 

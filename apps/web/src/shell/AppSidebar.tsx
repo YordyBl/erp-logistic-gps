@@ -1,8 +1,9 @@
-import { Route } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Route } from 'lucide-react';
 import { Link } from 'react-router';
 
 import type { AuthSession } from '../api/client.js';
 import { BrandMark } from '../components/BrandMark.js';
+import { Button } from '../components/ui/button.js';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
@@ -17,7 +18,8 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ session, activeView, onSignOut }: AppSidebarProps) {
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
+  const collapsed = state === 'collapsed';
   const isDriver = session.user.role === 'DRIVER';
   const items = navItemsFor(session.user.role);
 
@@ -38,7 +40,15 @@ export function AppSidebar({ session, activeView, onSignOut }: AppSidebarProps) 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <BrandMark className="p-2 group-data-[collapsible=icon]:p-0" />
+        <div className="flex items-center justify-between gap-2">
+          <BrandMark className="min-w-0 p-2 group-data-[collapsible=icon]:p-0" />
+          {/* Desplegado, el botón va junto al logo; achicado, baja al pie para no tapar el logo. */}
+          {!isMobile && !collapsed && (
+            <Button variant="ghost" size="icon" aria-label="Achicar menú" title="Achicar menú" onClick={toggleSidebar}>
+              <PanelLeftClose aria-hidden="true" />
+            </Button>
+          )}
+        </div>
       </SidebarHeader>
 
       <SidebarContent>
@@ -70,6 +80,16 @@ export function AppSidebar({ session, activeView, onSignOut }: AppSidebarProps) 
       </SidebarContent>
 
       <SidebarFooter>
+        {!isMobile && collapsed && (
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Expandir menú" onClick={toggleSidebar}>
+                <PanelLeftOpen aria-hidden="true" />
+                <span>Expandir menú</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
         <NavUser user={session.user} onSignOut={onSignOut} />
       </SidebarFooter>
       <SidebarRail />

@@ -101,7 +101,7 @@ export function AuditLogPage({ client }: { readonly client: PlatformClient }) {
         <SearchInput value={query} onChange={setQuery} placeholder="Empresa, usuario o motivo" label="Buscar en el historial" />
         <Select value={range} onValueChange={(value) => setRange(value as Range)}>
           <SelectTrigger aria-label="Periodo"><SelectValue placeholder="Elige el periodo" /></SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper">
             <SelectGroup>{RANGES.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectGroup>
           </SelectContent>
         </Select>
