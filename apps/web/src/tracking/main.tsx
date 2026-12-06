@@ -2,7 +2,6 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 
 import '@fontsource-variable/inter';
-import '@fontsource-variable/geist-mono';
 import '../styles.css';
 import { readTrackingKey, TrackingPage } from './TrackingPage.js';
 

@@ -266,7 +266,7 @@ API code (`docker compose build`).
 - **PostgreSQL integration**: repository adapter tests that probe `DATABASE_URL` with a
   two-second timeout and skip with a logged reason when the database is absent.
 - **CI** (`.github/workflows/ci.yml`): `verify` runs lint, typecheck and tests without a
-  database; `integration` runs migrations and the full suite against a `postgres:16-alpine`
+  database; `integration` runs migrations and the full suite against a `postgis/postgis:16-3.5-alpine`
   service container; `images` builds every Compose image. There is no coverage gate yet.
 
 ## Architecture decisions

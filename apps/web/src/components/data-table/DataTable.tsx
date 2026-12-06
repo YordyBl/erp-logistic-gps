@@ -279,7 +279,7 @@ function Pagination<TData>({ table, total }: { readonly table: TanstackTable<TDa
           <span className="text-xs font-medium">Filas por página</span>
           <Select value={String(pageSize)} onValueChange={(value) => table.setPageSize(Number(value))}>
             <SelectTrigger className="w-20" aria-label="Filas por página"><SelectValue placeholder={String(pageSize)} /></SelectTrigger>
-            <SelectContent side="top">
+            <SelectContent position="popper" side="top">
               <SelectGroup>
                 {PAGE_SIZES.map((size) => <SelectItem key={size} value={String(size)}>{size}</SelectItem>)}
               </SelectGroup>

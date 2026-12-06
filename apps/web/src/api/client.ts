@@ -235,6 +235,93 @@ export interface UpdateVehicleInput {
   readonly status?: VehicleStatus;
 }
 
+export type CoverageZoneStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED';
+
+/** Longitud, latitud (orden de GeoJSON). */
+export type LngLat = readonly [number, number];
+
+/** Forma guardada de una zona: siempre un MultiPolygon de GeoJSON en WGS84. */
+export interface ZoneGeometry {
+  readonly type: 'MultiPolygon';
+  readonly coordinates: readonly (readonly (readonly LngLat[])[])[];
+}
+
+export interface CoverageZone {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly priority: number;
+  readonly status: CoverageZoneStatus;
+  /** Forma publicada: la que usan los pedidos. Null solo en borrador. */
+  readonly geometry: ZoneGeometry | null;
+  /** Forma editada que espera «Publicar». */
+  readonly pendingGeometry: ZoneGeometry | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface ZoneOverlap {
+  /** Null cuando se solapa con otro polígono del mismo archivo. */
+  readonly zoneId: string | null;
+  readonly name: string;
+  readonly areaKm2: number;
+}
+
+export interface SavedCoverageZone {
+  readonly zone: CoverageZone;
+  readonly overlaps: readonly ZoneOverlap[];
+}
+
+export interface CoverageZoneInput {
+  readonly name?: string;
+  readonly color?: string;
+  readonly priority?: number;
+  readonly geometry?: ZoneGeometry;
+}
+
+export type CoverageZoneAction = 'publish' | 'pause' | 'resume';
+
+export type ZoneImportResult = 'NEW' | 'EXISTING' | 'DUPLICATE' | 'SKIPPED';
+
+export type ZoneGeometryRejection =
+  | 'NOT_A_POLYGON' | 'INVALID_COORDINATES' | 'COORDINATES_OUT_OF_RANGE' | 'RING_NOT_CLOSED'
+  | 'TOO_FEW_VERTICES' | 'TOO_MANY_VERTICES' | 'SELF_INTERSECTION';
+
+/** Una fila de la revisión de un archivo GeoJSON antes de importarlo. */
+export interface ZoneImportRow {
+  readonly index: number;
+  readonly sourceType: string | null;
+  readonly sourceName: string | null;
+  readonly name: string;
+  readonly result: ZoneImportResult;
+  readonly reason: ZoneGeometryRejection | null;
+  readonly existingZoneId: string | null;
+  readonly areaKm2: number | null;
+  readonly overlaps: readonly ZoneOverlap[];
+  readonly geometry: ZoneGeometry | null;
+}
+
+/** Por qué un polígono del archivo no se importó: no servía o el administrador lo dejó fuera. */
+export type ZoneImportOmission = ZoneGeometryRejection | 'LEFT_OUT';
+
+/** Una importación confirmada: lo que pasó con cada elemento del archivo. */
+export interface ZoneImportRecord {
+  readonly id: string;
+  readonly fileName: string;
+  readonly format: 'GEOJSON' | 'KML';
+  readonly importedAt: string;
+  readonly polygonsRead: number;
+  readonly created: number;
+  readonly replaced: number;
+  readonly omitted: number;
+  readonly lines: readonly {
+    readonly name: string;
+    readonly sourceType: string | null;
+    readonly outcome: 'CREATED' | 'REPLACED' | 'OMITTED';
+    readonly reason: ZoneImportOmission | null;
+  }[];
+}
+
 export interface SessionUser {
   readonly id: string;
   readonly organizationId: string;
@@ -833,6 +920,48 @@ export class ApiClient {
     return this.requestData(`/vehicles/${encodeURIComponent(vehicleId)}`, {
       method: 'PATCH', body: JSON.stringify(input),
     });
+  }
+
+  async listCoverageZones(): Promise<readonly CoverageZone[]> {
+    return this.requestData('/coverage-zones');
+  }
+
+  async createCoverageZone(input: CoverageZoneInput & { readonly name: string; readonly geometry: ZoneGeometry }): Promise<SavedCoverageZone> {
+    return this.requestData('/coverage-zones', { method: 'POST', body: JSON.stringify(input) });
+  }
+
+  async updateCoverageZone(zoneId: string, input: CoverageZoneInput): Promise<SavedCoverageZone> {
+    return this.requestData(`/coverage-zones/${encodeURIComponent(zoneId)}`, {
+      method: 'PATCH', body: JSON.stringify(input),
+    });
+  }
+
+  async changeCoverageZoneStatus(zoneId: string, action: CoverageZoneAction): Promise<CoverageZone> {
+    return this.requestData(`/coverage-zones/${encodeURIComponent(zoneId)}/${action}`, { method: 'POST' });
+  }
+
+  /** Revisa un GeoJSON sin guardar nada. El archivo viaja como `application/geo+json`. */
+  async previewCoverageZoneImport(file: string): Promise<readonly ZoneImportRow[]> {
+    const result = await this.requestData<{ readonly rows: readonly ZoneImportRow[] }>('/coverage-zones/import/preview', {
+      method: 'POST', body: file, headers: { 'Content-Type': 'application/geo+json' },
+    });
+    return result.rows;
+  }
+
+  /** Crea las zonas del archivo ya revisado: todas o ninguna. */
+  async importCoverageZones(file: string): Promise<{
+    readonly created: readonly CoverageZone[];
+    readonly replaced: readonly CoverageZone[];
+    readonly import: ZoneImportRecord;
+  }> {
+    return this.requestData('/coverage-zones/import', {
+      method: 'POST', body: file, headers: { 'Content-Type': 'application/geo+json' },
+    });
+  }
+
+  /** La última importación de la empresa, o null si nunca importó un archivo. */
+  async latestCoverageZoneImport(): Promise<ZoneImportRecord | null> {
+    return this.requestData<ZoneImportRecord | null>('/coverage-zones/imports/latest');
   }
 
   private async requestData<T>(

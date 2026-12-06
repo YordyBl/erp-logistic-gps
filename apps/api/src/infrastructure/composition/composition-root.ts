@@ -34,6 +34,7 @@ import {
   createVehiclesModuleFromDataSource,
   type VehiclesModule,
 } from '../../modules/vehicles/composition/composition-root.js';
+import { createCoverageZonesModuleFromDataSource } from '../../modules/coverage-zones/composition/composition-root.js';
 
 export interface ComposedApiModules {
   readonly deliveryOrders: DeliveryOrdersModule;
@@ -48,7 +49,7 @@ export interface ComposedApiModules {
   readonly reports: OperationsReportTypeOrmQuery;
   readonly dependencies: Pick<
     AppDependencies,
-    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'auth' | 'catalogs'
+    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'coverageZones' | 'auth' | 'catalogs'
   >;
 }
 
@@ -71,13 +72,14 @@ export async function composeApiModules(
   evidenceStorageConfig?: S3EvidenceObjectStorageConfig,
   options: { readonly routeSimulationEnabled?: boolean } = {},
 ): Promise<ComposedApiModules> {
-  const [deliveryOrders, identity, customers, drivers, vehicles] =
+  const [deliveryOrders, identity, customers, drivers, vehicles, coverageZones] =
     await Promise.all([
       createDeliveryOrdersModuleFromDataSource(dataSource),
       createIdentityModuleFromDataSource(dataSource, authConfig),
       createCustomersModuleFromDataSource(dataSource),
       createDriversModuleFromDataSource(dataSource),
       createVehiclesModuleFromDataSource(dataSource),
+      createCoverageZonesModuleFromDataSource(dataSource),
     ]);
   identity.setDriverAccountLookup({
     isLinkedToDriver: async (organizationId, userId) =>
@@ -101,9 +103,10 @@ export async function composeApiModules(
 
   const dependencies: Pick<
     AppDependencies,
-    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'auth' | 'catalogs'
+    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'coverageZones' | 'auth' | 'catalogs'
   > = {
     deliveryOrders,
+    coverageZones,
     deliveryRoutes,
     dispatchDashboard,
     vehicleRouteStats,

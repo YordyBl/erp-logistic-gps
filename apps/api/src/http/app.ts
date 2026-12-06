@@ -46,6 +46,7 @@ import { createDispatchDashboardRouter, type DispatchDashboardQuery } from './ro
 import { createReportsRouter, type OperationsReportQuery } from './routes/reports.routes.js';
 import { createVehicleRouteStatsRouter, type VehicleRouteStatsQuery } from './routes/vehicle-route-stats.routes.js';
 import type { TrackingWebSocketHub } from '../modules/delivery-tracking/infrastructure/TrackingWebSocketHub.js';
+import { createCoverageZonesRouter, type CoverageZonesHttpPorts } from './routes/coverage-zones.routes.js';
 import {
   createVehiclesRouter,
   type VehiclesHttpPorts,
@@ -108,6 +109,8 @@ export interface AppDependencies {
   readonly vehicleRouteStats?: VehicleRouteStatsQuery;
   /** Period reports (`GET /reports/operations`); optional only for HTTP test callers. */
   readonly reports?: OperationsReportQuery;
+  /** Coverage zones (entrega 2); optional only for HTTP test callers. */
+  readonly coverageZones?: CoverageZonesHttpPorts;
   /** Identity use cases and ports used by the auth and user routes. */
   readonly auth: AuthHttpDependencies;
   /** Customer, driver and vehicle catalogs. */
@@ -139,6 +142,7 @@ export function buildApp({
   dispatchDashboard,
   vehicleRouteStats,
   reports,
+  coverageZones,
   auth,
   catalogs,
   readiness,
@@ -264,6 +268,9 @@ export function buildApp({
     '/api/v1/vehicles',
     createVehiclesRouter(catalogs.vehicles, authenticate),
   );
+  if (coverageZones !== undefined) {
+    app.use('/api/v1/coverage-zones', createCoverageZonesRouter(coverageZones, authenticate));
+  }
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
 

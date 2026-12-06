@@ -66,15 +66,20 @@ port backed by the TypeORM transaction manager. Coordinated changes (order + sto
 route, incident + attempt + order status) commit or roll back together. Repositories
 never open their own independent transactions.
 
-### 5. PostGIS is recommended, not yet enabled
+### 5. PostGIS is enabled
 
 Spatial data is a first-class need (stop coordinates, simulated vehicle positions,
-Lima-area queries), so PostGIS is the recommended extension. Enabling it is pending
-ratification (architecture plan section 11.10). When approved, it is enabled by a
-migration (`CREATE EXTENSION IF NOT EXISTS postgis`), geometry columns are used only
-where they add query value, and GiST indexes are added in the same migration. The MVP
-can start with `numeric` latitude/longitude columns; no code should assume PostGIS until
-the decision is ratified.
+Lima-area queries). PostGIS was ratified on 2026-12-05 for courier coverage zones
+(delivery 2): deciding which zone contains an address is a point-in-polygon query
+with priority on overlaps, and the database answers it with `ST_Covers` and a GiST
+index instead of loading every polygon into the API. The `postgres` service and the CI
+service container use `postgis/postgis:16-3.5-alpine` (PostgreSQL 16 + PostGIS 3.5).
+
+The `CoverageZones1794800000000` migration enables it with
+`CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public`. Geometry columns are used
+only where they add query value, with their GiST index in the same migration. Existing
+`numeric` latitude/longitude columns stay as they are until a feature needs to query them
+spatially.
 
 ### 6. Stack decisions inherited from the architecture plan
 
@@ -85,7 +90,7 @@ the decision is ratified.
 | ORM | TypeORM, Data Mapper | Confirmed |
 | Database | PostgreSQL | Confirmed |
 | Containers | Docker + Docker Compose, multi-stage builds | Implemented (dev + demo stacks; see ADR-006) |
-| Spatial data | PostGIS | Recommended, pending |
+| Spatial data | PostGIS | Ratified 2026-12-05 (coverage zones) |
 | Runtime validation | Zod at the HTTP boundary | Implemented; OpenAPI 3.1 is a hand-written contract (ADR-004) |
 | Testing | Vitest + Supertest, PostgreSQL integration tests; Testcontainers not adopted | Implemented: Compose/CI service container |
 | API | Versioned REST + OpenAPI 3.1 | Implemented at `/api/v1` (ADR-004) |
@@ -137,7 +142,7 @@ future decisions; this ADR does not pre-empt them.
 
 **Follow-ups**
 
-- Ratify PostGIS (architecture plan section 11.10) and decide whether to adopt
+- Decide whether to adopt
   Testcontainers instead of the Compose/CI service-container strategy.
 - Keep the Compose migrations job and the CI integration job in sync with schema changes.
 - Require integration tests against a real PostgreSQL instance for every new repository
