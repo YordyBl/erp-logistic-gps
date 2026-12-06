@@ -35,6 +35,7 @@ import {
   type VehiclesModule,
 } from '../../modules/vehicles/composition/composition-root.js';
 import { createCoverageZonesModuleFromDataSource } from '../../modules/coverage-zones/composition/composition-root.js';
+import { createTariffsModuleFromDataSource, tariffZonesFrom } from '../../modules/tariffs/composition/composition-root.js';
 
 export interface ComposedApiModules {
   readonly deliveryOrders: DeliveryOrdersModule;
@@ -49,7 +50,7 @@ export interface ComposedApiModules {
   readonly reports: OperationsReportTypeOrmQuery;
   readonly dependencies: Pick<
     AppDependencies,
-    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'coverageZones' | 'auth' | 'catalogs'
+    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'coverageZones' | 'tariffs' | 'auth' | 'catalogs'
   >;
 }
 
@@ -97,16 +98,18 @@ export async function composeApiModules(
     getDriver: drivers.getDriver, getVehicle: vehicles.getVehicle,
     simulationEnabled: options.routeSimulationEnabled ?? false,
   });
+  const tariffs = await createTariffsModuleFromDataSource(dataSource, { zones: tariffZonesFrom(coverageZones.repository) });
   const dispatchDashboard = new DispatchDashboardTypeOrmQuery(dataSource);
   const vehicleRouteStats = new VehicleRouteStatsTypeOrmQuery(dataSource);
   const reports = new OperationsReportTypeOrmQuery(dataSource);
 
   const dependencies: Pick<
     AppDependencies,
-    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'coverageZones' | 'auth' | 'catalogs'
+    'deliveryOrders' | 'deliveryRoutes' | 'deliveryExecution' | 'dispatchDashboard' | 'vehicleRouteStats' | 'reports' | 'coverageZones' | 'tariffs' | 'auth' | 'catalogs'
   > = {
     deliveryOrders,
     coverageZones,
+    tariffs,
     deliveryRoutes,
     dispatchDashboard,
     vehicleRouteStats,

@@ -47,6 +47,7 @@ import { createReportsRouter, type OperationsReportQuery } from './routes/report
 import { createVehicleRouteStatsRouter, type VehicleRouteStatsQuery } from './routes/vehicle-route-stats.routes.js';
 import type { TrackingWebSocketHub } from '../modules/delivery-tracking/infrastructure/TrackingWebSocketHub.js';
 import { createCoverageZonesRouter, type CoverageZonesHttpPorts } from './routes/coverage-zones.routes.js';
+import { createTariffsRouter, type TariffsHttpPorts } from './routes/tariffs.routes.js';
 import {
   createVehiclesRouter,
   type VehiclesHttpPorts,
@@ -111,6 +112,8 @@ export interface AppDependencies {
   readonly reports?: OperationsReportQuery;
   /** Coverage zones (entrega 2); optional only for HTTP test callers. */
   readonly coverageZones?: CoverageZonesHttpPorts;
+  /** General tariff (entrega 2, fase 2); optional only for HTTP test callers. */
+  readonly tariffs?: TariffsHttpPorts;
   /** Identity use cases and ports used by the auth and user routes. */
   readonly auth: AuthHttpDependencies;
   /** Customer, driver and vehicle catalogs. */
@@ -143,6 +146,7 @@ export function buildApp({
   vehicleRouteStats,
   reports,
   coverageZones,
+  tariffs,
   auth,
   catalogs,
   readiness,
@@ -270,6 +274,9 @@ export function buildApp({
   );
   if (coverageZones !== undefined) {
     app.use('/api/v1/coverage-zones', createCoverageZonesRouter(coverageZones, authenticate));
+  }
+  if (tariffs !== undefined) {
+    app.use('/api/v1/tariffs', createTariffsRouter(tariffs, authenticate));
   }
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

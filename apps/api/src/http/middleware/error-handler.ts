@@ -42,6 +42,7 @@ import {
   CoverageZoneNotFoundError,
   CoverageZoneValidationError,
 } from '../../modules/coverage-zones/domain/errors.js';
+import { TariffInvariantError, TariffNotFoundError, TariffValidationError } from '../../modules/tariffs/domain/errors.js';
 import {
   DeliveryRouteConflictError, DeliveryRouteNotFoundError, DeliveryRouteValidationError,
 } from '../../modules/delivery-routes/domain/errors/DeliveryRouteError.js';
@@ -192,7 +193,8 @@ function mapError(error: unknown): MappedError {
     error instanceof CustomerValidationError ||
     error instanceof DriverValidationError ||
     error instanceof VehicleValidationError ||
-    error instanceof CoverageZoneValidationError
+    error instanceof CoverageZoneValidationError ||
+    error instanceof TariffValidationError
   ) {
     return {
       statusCode: 400,
@@ -208,7 +210,8 @@ function mapError(error: unknown): MappedError {
     error instanceof CustomerNotFoundError ||
     error instanceof DriverNotFoundError ||
     error instanceof VehicleNotFoundError ||
-    error instanceof CoverageZoneNotFoundError
+    error instanceof CoverageZoneNotFoundError ||
+    error instanceof TariffNotFoundError
   ) {
     // Catalog reads are tenant-scoped, so another organization's row already
     // arrives here as not-found; no extra enumeration branch is needed.
@@ -226,7 +229,8 @@ function mapError(error: unknown): MappedError {
     error instanceof CustomerInvariantError ||
     error instanceof DriverInvariantError ||
     error instanceof VehicleInvariantError ||
-    error instanceof CoverageZoneInvariantError
+    error instanceof CoverageZoneInvariantError ||
+    error instanceof TariffInvariantError
   ) {
     return {
       statusCode: 409,
