@@ -226,6 +226,8 @@ export interface LoginRateLimitConfig {
 
 export interface AuthConfig {
   readonly loginOrganizationId?: string;
+  /** Organization of the ERP Logistic team; the login looks up an email there first. */
+  readonly platformOrganizationId?: string;
   readonly jwtSecret: string;
   readonly jwtIssuer: string;
   readonly jwtAudience: string;
@@ -255,8 +257,13 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
   if (loginOrganizationId !== undefined && !isUuid(loginOrganizationId)) {
     throw new Error('LOGIN_ORGANIZATION_ID must be a UUID');
   }
+  const platformOrganizationId = readOptional(env.PLATFORM_ORGANIZATION_ID);
+  if (platformOrganizationId !== undefined && !isUuid(platformOrganizationId)) {
+    throw new Error('PLATFORM_ORGANIZATION_ID must be a UUID');
+  }
   return {
     ...(loginOrganizationId === undefined ? {} : { loginOrganizationId }),
+    ...(platformOrganizationId === undefined ? {} : { platformOrganizationId }),
     jwtSecret: readJwtSecret(env),
     jwtIssuer: readOptional(env.JWT_ISSUER) ?? DEFAULT_JWT_ISSUER,
     jwtAudience: readOptional(env.JWT_AUDIENCE) ?? DEFAULT_JWT_AUDIENCE,

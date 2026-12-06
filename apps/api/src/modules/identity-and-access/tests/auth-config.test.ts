@@ -12,6 +12,13 @@ describe('loadAuthConfig', () => {
       .toThrow('LOGIN_ORGANIZATION_ID must be a UUID');
   });
 
+  it('validates the optional platform organization', () => {
+    const id = '11111111-1111-4111-8111-111111111112';
+    expect(loadAuthConfig({ JWT_SECRET: SECRET, PLATFORM_ORGANIZATION_ID: id }).platformOrganizationId).toBe(id);
+    expect(() => loadAuthConfig({ JWT_SECRET: SECRET, PLATFORM_ORGANIZATION_ID: 'invalid' }))
+      .toThrow('PLATFORM_ORGANIZATION_ID must be a UUID');
+  });
+
   it('reads the JWT, cookie and rate-limit configuration with ratified defaults', () => {
     expect(loadAuthConfig({ JWT_SECRET: SECRET })).toEqual({
       jwtSecret: SECRET,

@@ -97,6 +97,14 @@ describe('UpdateUser', () => {
     expect((await context.module.users.findById(DISPATCHER_ID))?.role).toBe('ADMIN');
   });
 
+  it('never lets an ADMIN give a platform role', async () => {
+    const context = await seedTeam();
+
+    await expect(context.module.updateUser.execute(update(DISPATCHER_ID, { role: 'SUPERADMIN' })))
+      .rejects.toBeInstanceOf(IdentityValidationError);
+    expect((await context.module.users.findById(DISPATCHER_ID))?.role).toBe('DISPATCHER');
+  });
+
   it('requires nombres and apellido paterno together', async () => {
     const context = await seedTeam();
 

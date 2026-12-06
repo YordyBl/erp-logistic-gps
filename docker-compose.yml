@@ -29,6 +29,8 @@ x-api-environment: &api-environment
   # here; production over TLS must set COOKIE_SECURE=true.
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
   LOGIN_ORGANIZATION_ID: ${LOGIN_ORGANIZATION_ID:-}
+  # The ERP Logistic team (SUPERADMIN, SUPPORT); printed by the demo seed.
+  PLATFORM_ORGANIZATION_ID: ${PLATFORM_ORGANIZATION_ID:-}
   # Derived from the POSTGRES_* values so the connection string cannot drift
   # from the database credentials. Override DATABASE_URL only for one-off
   # tooling that needs a different host (for example, a tool on the host).
