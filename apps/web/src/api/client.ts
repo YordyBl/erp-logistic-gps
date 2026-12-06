@@ -1,4 +1,12 @@
-export type UserRole = 'ADMIN' | 'DISPATCHER' | 'DRIVER';
+/** Personal del courier: los únicos roles que un ADMIN asigna. */
+export type TenantRole = 'ADMIN' | 'DISPATCHER' | 'DRIVER';
+/** Equipo de ERP Logistic: viven en la organización de plataforma y entran al panel de plataforma. */
+export type PlatformRole = 'SUPERADMIN' | 'SUPPORT';
+export type UserRole = TenantRole | PlatformRole;
+
+export function isPlatformRole(role: UserRole): role is PlatformRole {
+  return role === 'SUPERADMIN' || role === 'SUPPORT';
+}
 export type DriverStatus = 'active' | 'inactive';
 export type VehicleStatus = 'active' | 'inactive';
 export type DeliveryOrderStatus =
@@ -174,7 +182,7 @@ export interface UserAccount {
   readonly id: string;
   readonly organizationId: string;
   readonly email: string;
-  readonly role: UserRole;
+  readonly role: TenantRole;
   readonly status: UserStatus;
   readonly createdAt: string;
   readonly firstName: string | null;
@@ -188,7 +196,7 @@ export interface UserAccount {
 export interface CreateUserInput {
   readonly email: string;
   readonly password: string;
-  readonly role: UserRole;
+  readonly role: TenantRole;
   readonly firstName: string;
   readonly paternalSurname: string;
   readonly maternalSurname?: string | null;
@@ -199,7 +207,7 @@ export interface UpdateUserInput {
   readonly firstName?: string;
   readonly paternalSurname?: string;
   readonly maternalSurname?: string | null;
-  readonly role?: UserRole;
+  readonly role?: TenantRole;
   readonly status?: UserStatus;
 }
 

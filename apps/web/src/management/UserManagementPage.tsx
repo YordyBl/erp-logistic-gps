@@ -2,7 +2,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Check, KeyRound, Link2, Minus, Pencil, Plus, UserCheck, UserX, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 
-import { ApiError, type ApiClient, type Driver, type UserAccount, type UserRole } from '../api/client.js';
+import { ApiError, type ApiClient, type Driver, type TenantRole, type UserAccount } from '../api/client.js';
 import { RowActions, SortableHeader } from '../components/data-table/columnHelpers.js';
 import { DataTable } from '../components/data-table/DataTable.js';
 import { FormSheet } from '../components/FormSheet.js';
@@ -25,13 +25,13 @@ import { ACCESS_STATUS_LABELS, accessStatus, ROLE_COUNT_NAMES, userFullName, typ
 export type UserManagementClient = Pick<ApiClient,
   'listUsers' | 'createUser' | 'updateUser' | 'resetUserPassword' | 'listDrivers' | 'bindDriverAccount'>;
 
-const ROLE_OPTIONS: readonly { readonly value: UserRole; readonly label: string }[] = PERMISSION_ROLES
+const ROLE_OPTIONS: readonly { readonly value: TenantRole; readonly label: string }[] = PERMISSION_ROLES
   .map((role) => ({ value: role, label: roleLabel(role) }));
 
 const STATUS_OPTIONS: readonly { readonly value: AccessStatus; readonly label: string }[] = (['active', 'pending', 'disabled'] as const)
   .map((status) => ({ value: status, label: ACCESS_STATUS_LABELS[status] }));
 
-const ROLE_BADGE: Record<UserRole, 'info' | 'outline' | 'secondary'> = { ADMIN: 'info', DISPATCHER: 'outline', DRIVER: 'secondary' };
+const ROLE_BADGE: Record<TenantRole, 'info' | 'outline' | 'secondary'> = { ADMIN: 'info', DISPATCHER: 'outline', DRIVER: 'secondary' };
 const STATUS_BADGE: Record<AccessStatus, 'success' | 'warning' | 'secondary'> = { active: 'success', pending: 'warning', disabled: 'secondary' };
 
 const PASSWORD_HINT = `Al menos ${PASSWORD_MIN_LENGTH} caracteres, con letras y números. Entrégasela a la persona por un canal privado.`;
@@ -361,7 +361,7 @@ function CreateUserSheet({ client, onClose, onCreated }: {
 }) {
   const [name, setName] = useState<NameFields>({ firstName: '', paternalSurname: '', maternalSurname: '' });
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<UserRole | ''>('');
+  const [role, setRole] = useState<TenantRole | ''>('');
   const [password, setPassword] = useState('');
   const [roleError, setRoleError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -422,7 +422,7 @@ function EditUserSheet({ client, user, isSelf, onClose, onSaved }: {
   const [name, setName] = useState<NameFields>({
     firstName: user.firstName ?? '', paternalSurname: user.paternalSurname ?? '', maternalSurname: user.maternalSurname ?? '',
   });
-  const [role, setRole] = useState<UserRole>(user.role);
+  const [role, setRole] = useState<TenantRole>(user.role);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const roleLocked = isSelf || user.driver !== null;

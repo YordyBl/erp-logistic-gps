@@ -20,6 +20,7 @@ import {
 } from './modules/delivery-tracking/infrastructure/TrackingWebSocketHub.js';
 import { DeliveryRouteNotFoundError } from './modules/delivery-routes/domain/errors/DeliveryRouteError.js';
 import type { DriverRouteView } from './modules/delivery-routes/application/ports/DriverRouteExecutionStore.js';
+import type { UserRole } from './modules/identity-and-access/domain/entities/User.js';
 import type { RoutePosition, RoutePositionContext } from './modules/delivery-tracking/application/ports/PositionProvider.js';
 import {
   limaDate, TrackingSnapshotTypeOrmQuery, type TrackingSnapshotData,
@@ -141,7 +142,7 @@ simulatedCompletionRef.current = async (route, position) => {
 };
 const { dependencies } = composed;
 const trackingHubPort = {
-  issueTicket(identity: { id: string; organizationId: string; role: 'ADMIN' | 'DISPATCHER' | 'DRIVER' },
+  issueTicket(identity: { id: string; organizationId: string; role: UserRole },
     origin?: string) {
     if (trackingHubRef.current === undefined) throw new Error('Tracking socket hub is unavailable');
     return trackingHubRef.current.issueTicket(identity, origin);

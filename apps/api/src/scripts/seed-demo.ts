@@ -13,7 +13,7 @@ import {
   CryptoIdGenerator,
   type IdentityModule,
 } from '../modules/identity-and-access/composition/composition-root.js';
-import { User, type PersonName } from '../modules/identity-and-access/domain/entities/User.js';
+import { User, type PersonName, type UserRole } from '../modules/identity-and-access/domain/entities/User.js';
 import { OrganizationEntity } from '../modules/identity-and-access/infrastructure/persistence/entities/OrganizationEntity.js';
 import { SystemClock, type Clock } from '../shared/clock.js';
 
@@ -21,7 +21,8 @@ import { SystemClock, type Clock } from '../shared/clock.js';
  * Demo seed for Phase 1 (S9).
  *
  * Creates one demo organization plus an ADMIN, a DISPATCHER and a DRIVER user,
- * all with documented demo-only credentials. It is a code-only bootstrap path:
+ * and the platform organization «ERP Logistic» with a SUPERADMIN and a SUPPORT
+ * user, all with documented demo-only credentials. It is a code-only bootstrap path:
  * `registerOrganization` is never exposed over HTTP (T1 review finding
  * R1-002), and the first ADMIN cannot come from the ADMIN-only `createUser`
  * use case because no ADMIN exists yet — the seed is that bootstrap.
@@ -43,8 +44,11 @@ import { SystemClock, type Clock } from '../shared/clock.js';
 
 const DEMO_ORGANIZATION_NAME = 'Lima Demo Logistics';
 
+/** The ERP Logistic team; its id goes to `PLATFORM_ORGANIZATION_ID`. */
+const PLATFORM_ORGANIZATION_NAME = 'ERP Logistic';
+
 interface DemoUserSeed {
-  readonly role: 'ADMIN' | 'DISPATCHER' | 'DRIVER';
+  readonly role: UserRole;
   readonly email: string;
   readonly password: string;
   readonly name: PersonName;
@@ -82,6 +86,25 @@ const DEMO_USERS: readonly DemoUserSeed[] = [
   DEMO_DRIVER,
 ];
 
+/**
+ * Platform team. The ADMIN-only `createUser` never assigns platform roles, so
+ * both are written directly, like the first courier ADMIN.
+ */
+const PLATFORM_USERS: readonly DemoUserSeed[] = [
+  {
+    role: 'SUPERADMIN',
+    email: 'superadmin@erplogistic.demo',
+    password: 'Superadmin-demo-1',
+    name: { firstName: 'Luis', paternalSurname: 'Paredes', maternalSurname: null },
+  },
+  {
+    role: 'SUPPORT',
+    email: 'soporte@erplogistic.demo',
+    password: 'Soporte-demo-1',
+    name: { firstName: 'Ana', paternalSurname: 'Torres', maternalSurname: null },
+  },
+];
+
 interface SeededUser {
   readonly seed: DemoUserSeed;
   readonly created: boolean;
@@ -115,14 +138,14 @@ async function main(): Promise<void> {
     const { identity } = await composeApiModules(dataSource, authConfig);
     const clock = new SystemClock();
 
-    const organization = await ensureOrganization(dataSource, identity);
+    const organization = await ensureOrganization(dataSource, identity, DEMO_ORGANIZATION_NAME);
     log(
       organization.created
         ? `organization created: ${organization.id} ("${DEMO_ORGANIZATION_NAME}")`
         : `organization already present: ${organization.id} ("${DEMO_ORGANIZATION_NAME}")`,
     );
 
-    const admin = await ensureAdminUser(identity, organization.id, clock);
+    const admin = await ensureDirectUser(identity, organization.id, DEMO_ADMIN, clock);
     const seeded: SeededUser[] = [{ seed: DEMO_ADMIN, created: admin.created }];
 
     for (const seed of [DEMO_DISPATCHER, DEMO_DRIVER]) {
@@ -139,7 +162,18 @@ async function main(): Promise<void> {
       );
     }
 
-    printDemoCredentials(organization.id);
+    const platform = await ensureOrganization(dataSource, identity, PLATFORM_ORGANIZATION_NAME);
+    log(
+      platform.created
+        ? `organization created: ${platform.id} ("${PLATFORM_ORGANIZATION_NAME}")`
+        : `organization already present: ${platform.id} ("${PLATFORM_ORGANIZATION_NAME}")`,
+    );
+    for (const seed of PLATFORM_USERS) {
+      const user = await ensureDirectUser(identity, platform.id, seed, clock);
+      log(`${seed.email} (${seed.role}) ${user.created ? 'created' : 'already present, left unchanged'}`);
+    }
+
+    printDemoCredentials(organization.id, platform.id);
   } finally {
     if (dataSource.isInitialized) {
       await dataSource.destroy();
@@ -154,8 +188,8 @@ interface EnsuredOrganization {
 }
 
 /**
- * Finds the demo organization by name, creating it through the bootstrap use
- * case when absent.
+ * Finds an organization by name, creating it through the bootstrap use case
+ * when absent.
  *
  * The port exposes no name lookup and organization names are deliberately not
  * unique, so the seed reads the table directly for this existence check (the
@@ -164,11 +198,12 @@ interface EnsuredOrganization {
 async function ensureOrganization(
   dataSource: DataSource,
   identity: IdentityModule,
+  name: string,
 ): Promise<EnsuredOrganization> {
   const existing = await dataSource
     .getRepository(OrganizationEntity)
     .findOne({
-      where: { name: DEMO_ORGANIZATION_NAME },
+      where: { name },
       order: { createdAt: 'ASC' },
     });
 
@@ -176,55 +211,51 @@ async function ensureOrganization(
     return { id: existing.id, created: false };
   }
 
-  const { organization } = await identity.registerOrganization.execute({
-    name: DEMO_ORGANIZATION_NAME,
-  });
+  const { organization } = await identity.registerOrganization.execute({ name });
 
   return { id: organization.id, created: true };
 }
 
-interface EnsuredAdmin {
+interface EnsuredUser {
   readonly id: string;
   readonly created: boolean;
 }
 
 /**
- * Bootstraps the first ADMIN user.
+ * Writes a user through the domain entity and the repository with the module's
+ * real Argon2id hasher.
  *
- * `CreateUserUseCase` requires an existing ADMIN actor, so the first user is
- * written through the domain entity and the repository with the module's real
- * Argon2id hasher. Dispatchers and drivers are then created through the
- * ADMIN-only use case.
+ * Used for the first ADMIN, because `CreateUserUseCase` requires an existing ADMIN actor,
+ * and for the platform team, because no use case assigns platform roles.
+ * Dispatchers and drivers are created through the ADMIN-only use case.
  */
-async function ensureAdminUser(
+async function ensureDirectUser(
   identity: IdentityModule,
   organizationId: string,
+  seed: DemoUserSeed,
   clock: Clock,
-): Promise<EnsuredAdmin> {
-  const existing = await identity.users.findByEmail(
-    organizationId,
-    DEMO_ADMIN.email,
-  );
+): Promise<EnsuredUser> {
+  const existing = await identity.users.findByEmail(organizationId, seed.email);
 
   if (existing !== null) {
-    await completeMissingName(identity, existing, DEMO_ADMIN);
+    await completeMissingName(identity, existing, seed);
     return { id: existing.id, created: false };
   }
 
-  const admin = User.create({
+  const user = User.create({
     id: new CryptoIdGenerator().nextId(),
     organizationId,
-    email: DEMO_ADMIN.email,
-    passwordHash: await identity.passwordHasher.hash(DEMO_ADMIN.password),
-    role: DEMO_ADMIN.role,
+    email: seed.email,
+    passwordHash: await identity.passwordHasher.hash(seed.password),
+    role: seed.role,
     status: 'active',
     createdAt: clock.now(),
-    name: DEMO_ADMIN.name,
+    name: seed.name,
   });
 
-  await identity.users.save(admin);
+  await identity.users.save(user);
 
-  return { id: admin.id, created: true };
+  return { id: user.id, created: true };
 }
 
 /** Creates one invited user through the ADMIN-only provisioning use case. */
@@ -271,16 +302,17 @@ async function completeMissingName(identity: IdentityModule, user: User, seed: D
  * Existing accounts are never rewritten, so the block is explicitly not a
  * password reset: a previously seeded account keeps whatever password it has.
  */
-function printDemoCredentials(organizationId: string): void {
-  const rows = DEMO_USERS.map(
-    (user) => `  ${user.role.padEnd(10)} ${user.email.padEnd(24)} ${user.password}`,
+function printDemoCredentials(organizationId: string, platformOrganizationId: string): void {
+  const rows = [...DEMO_USERS, ...PLATFORM_USERS].map(
+    (user) => `  ${user.role.padEnd(10)} ${user.email.padEnd(28)} ${user.password}`,
   ).join('\n');
 
   console.log(`
 ==============================================================================
  DEMO CREDENTIALS - DOCUMENTED DEMO ONLY, NOT FOR PRODUCTION
 ==============================================================================
- organizationId: ${organizationId}
+ organizationId: ${organizationId}   (LOGIN_ORGANIZATION_ID)
+ platform:       ${platformOrganizationId}   (PLATFORM_ORGANIZATION_ID)
 
 ${rows}
 

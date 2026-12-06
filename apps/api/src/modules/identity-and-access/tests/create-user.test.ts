@@ -191,4 +191,14 @@ describe('CreateUser', () => {
       context.module.createUser.execute(createCommand({ actorUserId: 'actor' })),
     ).rejects.toBeInstanceOf(IdentityValidationError);
   });
+
+  it('never lets an ADMIN create a platform account', async () => {
+    const context = buildTestModule();
+    await seedAdminContext(context);
+
+    for (const role of ['SUPERADMIN', 'SUPPORT']) {
+      await expect(context.module.createUser.execute(createCommand({ role })))
+        .rejects.toBeInstanceOf(IdentityValidationError);
+    }
+  });
 });

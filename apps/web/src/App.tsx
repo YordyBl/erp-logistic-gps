@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import { ApiError, api, type AuthSession } from './api/client.js';
+import { ApiError, api, isPlatformRole, type AuthSession } from './api/client.js';
 import { LoginScreen } from './auth/LoginScreen.js';
 import { BrandMark } from './components/BrandMark.js';
 import { Button } from './components/ui/button.js';
@@ -19,6 +19,8 @@ import { OrdersPage } from './management/OrdersPage.js';
 import { ReportsPage } from './management/ReportsPage.js';
 import { UserManagementPage } from './management/UserManagementPage.js';
 import { VehicleManagementPage } from './management/VehicleManagementPage.js';
+import { PlatformApp } from './platform/PlatformApp.js';
+import { PLATFORM_BASE, PLATFORM_SEGMENT } from './platform/paths.js';
 import { AppShell } from './shell/AppShell.js';
 import { GlobalSearch, type SearchTarget } from './shell/GlobalSearch.js';
 import { IncidentNotifications } from './shell/IncidentNotifications.js';
@@ -88,6 +90,16 @@ function BootScreen() {
 function Workspace({ session, onSignOut }: { readonly session: AuthSession; readonly onSignOut: () => Promise<void> }) {
   const navigate = useNavigate();
   const activeView = viewFromPath(useLocation().pathname);
+
+  // El equipo de ERP Logistic no opera ningún courier: solo ve el panel de plataforma.
+  if (isPlatformRole(session.user.role)) {
+    return (
+      <Routes>
+        <Route path={`${PLATFORM_SEGMENT}/*`} element={<PlatformApp session={session} onSignOut={() => void onSignOut()} />} />
+        <Route path="*" element={<Navigate to={PLATFORM_BASE} replace />} />
+      </Routes>
+    );
+  }
 
   if (session.user.role === 'DRIVER') {
     return (

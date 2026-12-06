@@ -52,6 +52,8 @@ export interface IdentityModuleDependencies {
    * pay one Argon2 verification (T1 review finding R1-001).
    */
   readonly dummyPasswordHash: string;
+  /** See `LoginDependencies.platformOrganizationId`. */
+  readonly platformOrganizationId?: string;
   readonly clock?: Clock;
   readonly idGenerator?: IdGenerator;
   readonly sessionPolicy?: SessionPolicy;
@@ -138,6 +140,7 @@ export function buildIdentityModule(
       clock,
       sessionPolicy,
       dummyPasswordHash: dependencies.dummyPasswordHash,
+      ...(dependencies.platformOrganizationId === undefined ? {} : { platformOrganizationId: dependencies.platformOrganizationId }),
     }),
     refreshSession: new RefreshSessionUseCase({
       users: dependencies.userRepository,
@@ -222,6 +225,7 @@ export async function createIdentityModuleFromDataSource(
         audience: auth.jwtAudience,
       }),
     dummyPasswordHash,
+    ...(auth.platformOrganizationId === undefined ? {} : { platformOrganizationId: auth.platformOrganizationId }),
     sessionPolicy:
       options.sessionPolicy ??
       createSessionPolicy({

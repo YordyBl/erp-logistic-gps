@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { USER_ROLES } from '../../../domain/entities/User.js';
+import { TENANT_ROLES } from '../../../domain/entities/User.js';
 import { assertPasswordPolicy } from '../../../domain/policies/password-policy.js';
 import {
   emailSchema,
@@ -21,7 +21,8 @@ export const createUserCommandSchema = z.strictObject({
   actorUserId: z.uuid(),
   email: emailSchema,
   password: z.string(),
-  role: z.enum(USER_ROLES),
+  // Platform roles are never assignable here: an ADMIN only manages courier staff.
+  role: z.enum(TENANT_ROLES),
   firstName: requiredNamePartSchema,
   paternalSurname: requiredNamePartSchema,
   maternalSurname: optionalNamePartSchema,

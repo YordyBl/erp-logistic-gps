@@ -68,7 +68,8 @@ is one order that inherits them for Valhalla and GPS simulation. See
 
 ### Demo data
 
-`apps/api/src/scripts/seed-demo.ts` creates one demo organization and its three users. It
+`apps/api/src/scripts/seed-demo.ts` creates one demo organization and its three users, plus the
+platform organization «ERP Logistic» with its SUPERADMIN and SUPPORT users. It
 uses the same environment as the API (`DATABASE_URL` and `JWT_SECRET`), is never mounted on
 an HTTP route, and is idempotent: a second run reuses the existing organization and leaves
 existing users untouched.
@@ -84,6 +85,8 @@ npm run seed:demo -w apps/api
 | ADMIN | `admin@demo.lima` | `Admin-demo-1` |
 | DISPATCHER | `dispatcher@demo.lima` | `Dispatcher-demo-1` |
 | DRIVER | `driver@demo.lima` | `Driver-demo-1` |
+| SUPERADMIN | `superadmin@erplogistic.demo` | `Superadmin-demo-1` |
+| SUPPORT | `soporte@erplogistic.demo` | `Soporte-demo-1` |
 
 These credentials are **documented demo values, not production credentials**: they are
 published on purpose so anyone can sign in to a local demo. The script refuses to run when
@@ -103,10 +106,11 @@ export JWT_SECRET=dev-only-throwaway-secret-change-me-32-bytes
 npm run seed:demo -w apps/api
 ```
 
-Set the organization printed by the seed in the server configuration, then recreate the API:
+Set the two organizations printed by the seed in the server configuration, then recreate the API:
 
 ```bash
 export LOGIN_ORGANIZATION_ID=<organization-id-printed-by-seed>
+export PLATFORM_ORGANIZATION_ID=<platform-id-printed-by-seed>
 docker compose up -d api
 ```
 
@@ -117,9 +121,13 @@ Open http://localhost:8080/app and sign in with one of these local-only accounts
 | ADMIN | `admin@demo.lima` | `Admin-demo-1` |
 | DISPATCHER | `dispatcher@demo.lima` | `Dispatcher-demo-1` |
 | DRIVER | `driver@demo.lima` | `Driver-demo-1` |
+| SUPERADMIN | `superadmin@erplogistic.demo` | `Superadmin-demo-1` |
+| SUPPORT | `soporte@erplogistic.demo` | `Soporte-demo-1` |
 
 When `LOGIN_ORGANIZATION_ID` is configured, the server resolves the organization and the login
-request accepts only email and password. Without it, the existing API contract requires an
+request accepts only email and password. With `PLATFORM_ORGANIZATION_ID` also set, the same
+form signs in the ERP Logistic team (SUPERADMIN, SUPPORT), who land on the platform panel at
+`/app/plataforma`; its companies, plans and history are still sample data. Without it, the existing API contract requires an
 explicit `organizationId`; the web form requires the single-company setting. These public demo credentials are for a local environment only—never use them in a
 deployed environment. The seed refuses to run with `NODE_ENV=production`.
 

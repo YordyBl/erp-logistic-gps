@@ -45,7 +45,7 @@ export interface IdentityTestContext {
  * composition requires every persistence adapter, so tests cannot accidentally
  * rely on a hidden process-local fallback.
  */
-export function buildTestModule(): IdentityTestContext {
+export function buildTestModule(options: { readonly platformOrganizationId?: string } = {}): IdentityTestContext {
   const clock = new FixedClock(NOW);
   const hasher = new FakePasswordHasher();
   const tokens = new FakeTokenService();
@@ -57,6 +57,7 @@ export function buildTestModule(): IdentityTestContext {
     dummyPasswordHash: TEST_DUMMY_PASSWORD_HASH,
     clock,
     idGenerator: ids,
+    ...options,
   });
 
   return { module, clock, hasher, tokens, ids };

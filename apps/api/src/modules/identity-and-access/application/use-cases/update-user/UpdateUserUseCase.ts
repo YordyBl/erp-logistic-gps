@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { USER_ROLES, USER_STATUSES } from '../../../domain/entities/User.js';
+import { TENANT_ROLES, USER_STATUSES } from '../../../domain/entities/User.js';
 import {
   DriverAccountLinkedError,
   SelfChangeForbiddenError,
@@ -26,7 +26,8 @@ export const updateUserBodySchema = z
     firstName: requiredNamePartSchema.optional(),
     paternalSurname: requiredNamePartSchema.optional(),
     maternalSurname: optionalNamePartSchema,
-    role: z.enum(USER_ROLES).optional(),
+    // Platform roles are never assignable here: an ADMIN only manages courier staff.
+    role: z.enum(TENANT_ROLES).optional(),
     status: z.enum(USER_STATUSES).optional(),
   })
   .superRefine((body, context) => {

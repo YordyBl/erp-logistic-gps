@@ -141,6 +141,7 @@ export interface InMemoryIdentityModuleOptions {
   readonly clock?: Clock;
   readonly idGenerator?: IdGenerator;
   readonly sessionPolicy?: SessionPolicy;
+  readonly platformOrganizationId?: string;
 }
 
 export function buildInMemoryIdentityModule(

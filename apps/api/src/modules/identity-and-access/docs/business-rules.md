@@ -25,11 +25,19 @@ case variant.
 | `ADMIN` | Provision users, configure the organization, full operational read access |
 | `DISPATCHER` | Customer accounts, orders, routes, dispatch and monitoring |
 | `DRIVER` | Only assigned routes/orders; execute deliveries and report incidents |
+| `SUPERADMIN` | ERP Logistic team: companies, plans and platform users (platform panel) |
+| `SUPPORT` | ERP Logistic team: companies and trial requests, read-only support |
 
 - A corporate-client role is **not** part of the MVP.
 - `create-user` is ADMIN-only. The actor's role is loaded from storage, never read from a
   JWT claim (ADR-003 §2), so a demotion takes effect on the next request.
 - No other role may create users; a non-ADMIN receives `ForbiddenRoleError`.
+- `SUPERADMIN` and `SUPPORT` live only in the platform organization
+  (`PLATFORM_ORGANIZATION_ID`) and are created by the seed. `create-user` and `update-user`
+  accept only `ADMIN`, `DISPATCHER` and `DRIVER`, so a courier ADMIN can never grant them.
+- No tenant route accepts the platform roles: the team never reads a courier's orders
+  (RN-PLT-03).
+- Login looks the email up in the platform organization first, then in the requested one.
 
 ## User status
 

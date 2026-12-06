@@ -3,9 +3,21 @@ import {
   IdentityValidationError,
 } from '../errors/IdentityError.js';
 
-export const USER_ROLES = ['ADMIN', 'DISPATCHER', 'DRIVER'] as const;
+/** Roles of a courier's own staff: the only ones an ADMIN may assign. */
+export const TENANT_ROLES = ['ADMIN', 'DISPATCHER', 'DRIVER'] as const;
+
+/**
+ * Roles of the ERP Logistic team. They live only in the platform organization
+ * (`PLATFORM_ORGANIZATION_ID`) and are created by the seed, never through the
+ * ADMIN-only user administration. No tenant route accepts them, so they cannot
+ * read a courier's orders (RN-PLT-03).
+ */
+export const PLATFORM_ROLES = ['SUPERADMIN', 'SUPPORT'] as const;
+
+export const USER_ROLES = [...TENANT_ROLES, ...PLATFORM_ROLES] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
+export type TenantRole = (typeof TENANT_ROLES)[number];
 
 export const USER_STATUSES = ['active', 'disabled'] as const;
 

@@ -279,6 +279,8 @@ paths:
         Authenticates a user inside one organization. When the server has
         `LOGIN_ORGANIZATION_ID` configured, the body must omit `organizationId`;
         otherwise the body must supply it. The browser uses the configured mode.
+        With `PLATFORM_ORGANIZATION_ID` configured, the email is looked up in
+        that organization (the ERP Logistic team) first.
 
         Unknown email, wrong password and a disabled account all return the same
         generic `401 IDENTITY_INVALID_CREDENTIALS`, and every failure path pays
@@ -3000,6 +3002,11 @@ components:
         simulatedAttempts: { type: integer, description: Simulator completions in the period, included or not. }
     UserRole:
       type: string
+      description: SUPERADMIN and SUPPORT are the ERP Logistic team; they exist only in the platform organization and no tenant route accepts them.
+      enum: [ADMIN, DISPATCHER, DRIVER, SUPERADMIN, SUPPORT]
+    TenantRole:
+      type: string
+      description: Roles an ADMIN may assign to the courier's own staff.
       enum: [ADMIN, DISPATCHER, DRIVER]
     UserStatus:
       type: string
@@ -3103,7 +3110,7 @@ components:
           type: [string, 'null']
           maxLength: 60
         role:
-          $ref: '#/components/schemas/UserRole'
+          $ref: '#/components/schemas/TenantRole'
         status:
           $ref: '#/components/schemas/UserStatus'
     ResetUserPasswordRequest:
@@ -3175,7 +3182,7 @@ components:
             Temporary password; at least 10 characters with one letter and one
             digit. Rejected with `IDENTITY_WEAK_PASSWORD`.
         role:
-          $ref: '#/components/schemas/UserRole'
+          $ref: '#/components/schemas/TenantRole'
         firstName:
           type: string
           minLength: 1

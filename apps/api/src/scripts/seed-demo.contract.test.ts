@@ -25,7 +25,9 @@ describe('demo seed contract', () => {
   });
 
   it('checks organization and user existence before creation', () => {
-    expect(source).toContain('where: { name: DEMO_ORGANIZATION_NAME }');
+    expect(source).toContain('where: { name }');
+    expect(source).toContain('ensureOrganization(dataSource, identity, DEMO_ORGANIZATION_NAME)');
+    expect(source).toContain('ensureOrganization(dataSource, identity, PLATFORM_ORGANIZATION_NAME)');
     expect(source).toContain('identity.users.findByEmail(');
     expect(source).toContain('if (existing !== null)');
   });
@@ -34,8 +36,14 @@ describe('demo seed contract', () => {
     expect(source).toContain('requires an existing ADMIN actor');
   });
 
+  it('writes the platform team directly, never through the ADMIN-only CreateUserUseCase', () => {
+    expect(source).toContain("const PLATFORM_ORGANIZATION_NAME = 'ERP Logistic'");
+    expect(source).toContain('ensureDirectUser(identity, platform.id, seed, clock)');
+    expect(source).toContain('no use case assigns platform roles');
+  });
+
   it('prints the demo-only credentials exactly once', () => {
     expect(source).toContain('DEMO CREDENTIALS');
-    expect(source.match(/printDemoCredentials\(organization\.id\)/g)).toHaveLength(1);
+    expect(source.match(/printDemoCredentials\(organization\.id, platform\.id\)/g)).toHaveLength(1);
   });
 });

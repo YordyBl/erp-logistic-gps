@@ -5,6 +5,7 @@ import {
   DISPATCHER_ID,
   NOW,
   ORGANIZATION_ID,
+  OTHER_ORGANIZATION_ID,
   TEST_DUMMY_PASSWORD_HASH,
   buildTestModule,
   seedOrganization,
@@ -158,5 +159,51 @@ describe('Login', () => {
     expect(
       context.hasher.verifications.map((verification) => verification.passwordHash),
     ).toEqual([TEST_DUMMY_PASSWORD_HASH, TEST_DUMMY_PASSWORD_HASH]);
+  });
+});
+
+describe('Login of the platform team', () => {
+  const PLATFORM_ID = OTHER_ORGANIZATION_ID;
+  const SUPERADMIN_ID = '22222222-2222-4222-8222-222222222229';
+
+  async function seedBoth(context: ReturnType<typeof buildTestModule>) {
+    await seedOrganization(context);
+    await seedOrganization(context, { id: PLATFORM_ID, name: 'ERP Logistic' });
+    await seedUser(context, { email: 'admin@lima.test', password: PASSWORD });
+    await seedUser(context, {
+      id: SUPERADMIN_ID, organizationId: PLATFORM_ID, email: 'luis@erplogistic.test', password: PASSWORD, role: 'SUPERADMIN',
+    });
+  }
+
+  it('signs a SUPERADMIN in through the courier sign-in, inside the platform organization', async () => {
+    const context = buildTestModule({ platformOrganizationId: PLATFORM_ID });
+    await seedBoth(context);
+
+    const result = await context.module.login.execute({
+      organizationId: ORGANIZATION_ID, email: 'luis@erplogistic.test', password: PASSWORD,
+    });
+
+    expect(result.user).toMatchObject({ id: SUPERADMIN_ID, organizationId: PLATFORM_ID, role: 'SUPERADMIN' });
+    expect(context.tokens.issuedAccess[0]).toMatchObject({ organizationId: PLATFORM_ID, role: 'SUPERADMIN' });
+  });
+
+  it('keeps signing courier staff into their own organization', async () => {
+    const context = buildTestModule({ platformOrganizationId: PLATFORM_ID });
+    await seedBoth(context);
+
+    const result = await context.module.login.execute({
+      organizationId: ORGANIZATION_ID, email: 'admin@lima.test', password: PASSWORD,
+    });
+
+    expect(result.user).toMatchObject({ organizationId: ORGANIZATION_ID, role: 'ADMIN' });
+  });
+
+  it('does not find the platform team when no platform organization is configured', async () => {
+    const context = buildTestModule();
+    await seedBoth(context);
+
+    await expect(context.module.login.execute({
+      organizationId: ORGANIZATION_ID, email: 'luis@erplogistic.test', password: PASSWORD,
+    })).rejects.toBeInstanceOf(InvalidCredentialsError);
   });
 });

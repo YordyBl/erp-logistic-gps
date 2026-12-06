@@ -26,6 +26,12 @@ export interface LoginDependencies {
    * (T1 review finding R1-001).
    */
   readonly dummyPasswordHash: string;
+  /**
+   * Organization of the ERP Logistic team (SUPERADMIN, SUPPORT). The web sign-in
+   * sends only email and password, so the email is looked up there first and
+   * then in the requested courier organization.
+   */
+  readonly platformOrganizationId?: string;
 }
 
 /**
@@ -46,10 +52,7 @@ export class LoginUseCase {
     const command = parseLoginCommand(input);
     const email = normalizeEmail(command.email);
 
-    const user = await this.dependencies.users.findByEmail(
-      command.organizationId,
-      email,
-    );
+    const user = await this.findUser(command.organizationId, email);
 
     if (user === null || user.status !== 'active') {
       // Constant work on the enumeration-sensitive paths: verify against a
@@ -83,5 +86,15 @@ export class LoginUseCase {
       idGenerator: this.dependencies.idGenerator,
       sessionPolicy: this.dependencies.sessionPolicy,
     });
+  }
+
+  /** The platform team first, so one sign-in form serves both. */
+  private async findUser(organizationId: string, email: string) {
+    const { users, platformOrganizationId } = this.dependencies;
+    if (platformOrganizationId !== undefined && platformOrganizationId !== organizationId) {
+      const platformUser = await users.findByEmail(platformOrganizationId, email);
+      if (platformUser !== null) return platformUser;
+    }
+    return users.findByEmail(organizationId, email);
   }
 }
