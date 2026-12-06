@@ -1,8 +1,8 @@
-import type { UserRole } from '../../api/client.js';
+import type { TenantRole } from '../../api/client.js';
 
 export interface RolePermission {
   readonly label: string;
-  readonly roles: readonly UserRole[];
+  readonly roles: readonly TenantRole[];
 }
 
 /**
@@ -20,4 +20,4 @@ export const ROLE_PERMISSIONS: readonly RolePermission[] = [
   { label: 'Ver su ruta, registrar entregas, incidencias y fotos', roles: ['DRIVER'] },
 ];
 
-export const PERMISSION_ROLES: readonly UserRole[] = ['ADMIN', 'DISPATCHER', 'DRIVER'];
+export const PERMISSION_ROLES: readonly TenantRole[] = ['ADMIN', 'DISPATCHER', 'DRIVER'];

@@ -113,6 +113,8 @@ const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: 'Administración',
   DISPATCHER: 'Operador',
   DRIVER: 'Conductor',
+  SUPERADMIN: 'Superadmin',
+  SUPPORT: 'Soporte',
 };
 
 export function roleLabel(role: UserRole): string {

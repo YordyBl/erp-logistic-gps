@@ -1,4 +1,4 @@
-import type { UserAccount, UserRole } from '../../api/client.js';
+import type { TenantRole, UserAccount } from '../../api/client.js';
 
 /** Estado visible: una cuenta activa que nunca ingresó queda «Sin primer ingreso». */
 export type AccessStatus = 'active' | 'pending' | 'disabled';
@@ -21,7 +21,7 @@ export function userFullName(user: Pick<UserAccount, 'firstName' | 'paternalSurn
 }
 
 /** Singular y plural de cada rol para la línea de cifras: «2 administradores». */
-export const ROLE_COUNT_NAMES: Record<UserRole, readonly [string, string]> = {
+export const ROLE_COUNT_NAMES: Record<TenantRole, readonly [string, string]> = {
   ADMIN: ['administrador', 'administradores'],
   DISPATCHER: ['operador', 'operadores'],
   DRIVER: ['conductor', 'conductores'],

@@ -191,6 +191,25 @@ describe('role-specific delivery workspace', () => {
     expect(screen.getByRole('link', { name: 'Resumen' }).getAttribute('aria-current')).toBe('page');
   });
 
+  it('sends the platform team to the platform panel and keeps it away from the courier ERP', async () => {
+    vi.spyOn(api, 'restoreSession').mockResolvedValue(session('SUPERADMIN'));
+
+    renderApp('/app/pedidos');
+
+    expect(await screen.findByRole('heading', { name: 'Empresas' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Navegación de la plataforma' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Pedidos' })).toBeNull();
+  });
+
+  it('keeps courier staff out of the platform panel', async () => {
+    vi.spyOn(api, 'restoreSession').mockResolvedValue(session('ADMIN'));
+
+    renderApp('/app/plataforma/empresas');
+
+    expect(await screen.findByRole('heading', { name: 'Estado del reparto' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Navegación de la plataforma' })).toBeNull();
+  });
+
   it('shows driver administration to operators but not DRIVER accounts', async () => {
     const user = userEvent.setup();
     vi.spyOn(api, 'restoreSession').mockResolvedValue(session('ADMIN'));

@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 
 /** Marca de ERP Logistic: la misma línea de ruta que el favicon. */
-export function BrandMark({ className }: { readonly className?: string }) {
+export function BrandMark({ className, subtitle = 'Lima y Callao' }: { readonly className?: string; readonly subtitle?: string }) {
   return (
     <span className={cn('flex items-center gap-2', className)}>
       <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true">
@@ -13,7 +13,7 @@ export function BrandMark({ className }: { readonly className?: string }) {
       </span>
       <span className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
         <span className="truncate font-medium">ERP Logistic</span>
-        <span className="truncate text-xs text-muted-foreground">Lima y Callao</span>
+        <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
       </span>
     </span>
   );
